@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Gamepad
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
@@ -32,6 +33,7 @@ import com.wuhui.wcl.ui.screen.AccountScreen
 import com.wuhui.wcl.ui.screen.ControlScreen
 import com.wuhui.wcl.ui.screen.DownloadScreen
 import com.wuhui.wcl.ui.screen.HomeScreen
+import com.wuhui.wcl.ui.screen.MusicScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
 
@@ -50,6 +52,7 @@ private val destinations = listOf(
     TopLevelDestination("news", "资讯", Icons.Outlined.Article),
     TopLevelDestination("account", "账户", Icons.Outlined.AccountCircle),
     TopLevelDestination("control", "键位", Icons.Outlined.Gamepad),
+    TopLevelDestination("music", "音乐", Icons.Outlined.MusicNote),
     TopLevelDestination("settings", "设置", Icons.Outlined.Settings),
 )
 
@@ -63,7 +66,6 @@ fun WclRoot() {
         NavigationRail(
             modifier = Modifier.fillMaxHeight(),
         ) {
-            Spacer(Modifier.weight(1f))
             destinations.forEach { dest ->
                 val selected = currentDestination?.hierarchy
                     ?.any { it.route == dest.route } == true
@@ -97,6 +99,7 @@ fun WclRoot() {
             composable("news") { NewsScreen() }
             composable("account") { AccountScreen() }
             composable("control") { ControlScreen() }
+            composable("music") { MusicScreen() }
             composable("settings") { SettingsScreen() }
         }
     }
