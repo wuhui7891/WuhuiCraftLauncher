@@ -20,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,15 +28,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.wuhui.wcl.data.SettingsRepository
 import com.wuhui.wcl.model.VersionInfo
 import com.wuhui.wcl.net.MojangVersions
+import com.wuhui.wcl.net.VersionDownloader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 private fun typeLabel(type: String): String = when (type) {
     "release" -> "正式版"
@@ -51,10 +57,14 @@ private fun typeLabel(type: String): String = when (type) {
 @Composable
 fun VersionScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var versions by remember { mutableStateOf<List<VersionInfo>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf("release") }
+    var downloading by remember { mutableStateOf<String?>(null) }
+    var progressText by remember { mutableStateOf("") }
+    var progressFraction by remember { mutableStateOf(0f) }
 
     LaunchedEffect(Unit) {
         try {
@@ -63,6 +73,37 @@ fun VersionScreen(onBack: () -> Unit) {
             error = e.message ?: "获取版本失败"
         }
         loading = false
+    }
+
+    fun download(version: VersionInfo) {
+        if (downloading != null) return
+        downloading = version.id
+        progressText = "准备下载…"
+        scope.launch(Dispatchers.IO) {
+            try {
+                val gameDir = File(SettingsRepository.gameDir(context))
+                VersionDownloader.downloadVersion(
+                    version = version,
+                    gameDir = gameDir,
+                    onProgress = { done, total, stage ->
+                        val frac = if (total == 0) 0f else done.toFloat() / total
+                        withContext(Dispatchers.Main) {
+                            progressText = "$stage（$done/$total）"
+                            progressFraction = frac
+                        }
+                    },
+                )
+                withContext(Dispatchers.Main) {
+                    downloading = null
+                    Toast.makeText(context, "下载完成：${version.id}", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    downloading = null
+                    Toast.makeText(context, "下载失败：${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     val filtered = when (filter) {
@@ -101,6 +142,22 @@ fun VersionScreen(onBack: () -> Unit) {
             )
         }
 
+        downloading?.let {
+            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                Text(
+                    text = "正在下载 $it：$progressText",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                LinearProgressIndicator(
+                    progress = { progressFraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                )
+            }
+        }
+
         Spacer(Modifier.padding(6.dp))
 
         when {
@@ -124,9 +181,8 @@ fun VersionScreen(onBack: () -> Unit) {
                 items(filtered, key = { it.id }) { v ->
                     VersionItem(
                         version = v,
-                        onDownload = {
-                            Toast.makeText(context, "下载功能开发中", Toast.LENGTH_SHORT).show()
-                        },
+                        downloading = downloading == v.id,
+                        onDownload = { download(v) },
                     )
                 }
             }
@@ -137,6 +193,7 @@ fun VersionScreen(onBack: () -> Unit) {
 @Composable
 private fun VersionItem(
     version: VersionInfo,
+    downloading: Boolean,
     onDownload: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -157,12 +214,16 @@ private fun VersionItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onDownload) {
-                Icon(
-                    imageVector = Icons.Outlined.Download,
-                    contentDescription = "下载",
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+            if (downloading) {
+                CircularProgressIndicator(modifier = Modifier.width(24.dp))
+            } else {
+                IconButton(onClick = onDownload) {
+                    Icon(
+                        imageVector = Icons.Outlined.Download,
+                        contentDescription = "下载",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }
