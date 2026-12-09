@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.wuhui.wcl.ui.screen.AccountScreen
+import com.wuhui.wcl.ui.screen.DownloadScreen
 import com.wuhui.wcl.ui.screen.HomeScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
@@ -42,6 +44,7 @@ private data class TopLevelDestination(
 
 private val destinations = listOf(
     TopLevelDestination("home", "首页", Icons.Outlined.Home),
+    TopLevelDestination("download", "下载", Icons.Outlined.Download),
     TopLevelDestination("news", "资讯", Icons.Outlined.Article),
     TopLevelDestination("account", "账户", Icons.Outlined.AccountCircle),
     TopLevelDestination("settings", "设置", Icons.Outlined.Settings),
@@ -87,6 +90,7 @@ fun WclRoot() {
                 .padding(8.dp),
         ) {
             composable("home") { HomeScreen() }
+            composable("download") { DownloadScreen() }
             composable("news") { NewsScreen() }
             composable("account") { AccountScreen() }
             composable("settings") { SettingsScreen() }
