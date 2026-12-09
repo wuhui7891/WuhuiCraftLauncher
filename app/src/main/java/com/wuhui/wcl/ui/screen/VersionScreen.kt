@@ -79,6 +79,7 @@ fun VersionScreen(onBack: () -> Unit) {
         if (downloading != null) return
         downloading = version.id
         progressText = "准备下载…"
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
         scope.launch(Dispatchers.IO) {
             try {
                 val gameDir = File(SettingsRepository.gameDir(context))
@@ -87,18 +88,18 @@ fun VersionScreen(onBack: () -> Unit) {
                     gameDir = gameDir,
                     onProgress = { done, total, stage ->
                         val frac = if (total == 0) 0f else done.toFloat() / total
-                        withContext(Dispatchers.Main) {
+                        handler.post {
                             progressText = "$stage（$done/$total）"
                             progressFraction = frac
                         }
                     },
                 )
-                withContext(Dispatchers.Main) {
+                handler.post {
                     downloading = null
                     Toast.makeText(context, "下载完成：${version.id}", Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
+                handler.post {
                     downloading = null
                     Toast.makeText(context, "下载失败：${e.message}", Toast.LENGTH_LONG).show()
                 }
