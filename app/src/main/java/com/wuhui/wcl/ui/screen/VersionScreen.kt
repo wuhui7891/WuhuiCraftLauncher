@@ -1,0 +1,169 @@
+package com.wuhui.wcl.ui.screen
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.wuhui.wcl.model.VersionInfo
+import com.wuhui.wcl.net.MojangVersions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private fun typeLabel(type: String): String = when (type) {
+    "release" -> "正式版"
+    "snapshot" -> "快照"
+    "old_beta" -> "旧测试版"
+    "old_alpha" -> "旧预览版"
+    else -> type
+}
+
+/**
+ * 版本页：展示 Mojang 官方版本清单，选择/下载版本。
+ */
+@Composable
+fun VersionScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var versions by remember { mutableStateOf<List<VersionInfo>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var filter by remember { mutableStateOf("release") }
+
+    LaunchedEffect(Unit) {
+        try {
+            versions = withContext(Dispatchers.IO) { MojangVersions.fetchManifest() }
+        } catch (e: Exception) {
+            error = e.message ?: "获取版本失败"
+        }
+        loading = false
+    }
+
+    val filtered = when (filter) {
+        "release" -> versions.filter { it.type == "release" }
+        "snapshot" -> versions.filter { it.type == "snapshot" }
+        else -> versions
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+            }
+            Text(
+                text = "版本",
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Spacer(Modifier.weight(1f))
+            FilterChip(
+                selected = filter == "release",
+                onClick = { filter = "release" },
+                label = { Text("正式版") },
+            )
+            Spacer(Modifier.width(8.dp))
+            FilterChip(
+                selected = filter == "snapshot",
+                onClick = { filter = "snapshot" },
+                label = { Text("快照") },
+            )
+        }
+
+        Spacer(Modifier.padding(6.dp))
+
+        when {
+            loading -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator() }
+
+            error != null -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = error ?: "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+
+            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(filtered, key = { it.id }) { v ->
+                    VersionItem(
+                        version = v,
+                        onDownload = {
+                            Toast.makeText(context, "下载功能开发中", Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VersionItem(
+    version: VersionInfo,
+    onDownload: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = version.id,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = "${typeLabel(version.type)} · ${version.releaseTime}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onDownload) {
+                Icon(
+                    imageVector = Icons.Outlined.Download,
+                    contentDescription = "下载",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}

@@ -35,7 +35,7 @@ import com.wuhui.wcl.data.AccountRepository
  * 首页：横屏左右分栏。左栏账户 + 版本，右栏启动按钮 + 功能入口。
  */
 @Composable
-fun HomeScreen() {
+fun HomeScreen(onOpenVersion: () -> Unit = {}) {
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -47,7 +47,7 @@ fun HomeScreen() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AccountCard()
-            VersionCard()
+            VersionCard(onClick = onOpenVersion)
             Spacer(Modifier.weight(1f))
         }
         Column(
@@ -105,9 +105,10 @@ private fun AccountCard() {
 }
 
 @Composable
-private fun VersionCard() {
+private fun VersionCard(onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ),

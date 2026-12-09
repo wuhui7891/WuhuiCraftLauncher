@@ -50,6 +50,7 @@ import com.wuhui.wcl.ui.screen.MultiplayerScreen
 import com.wuhui.wcl.ui.screen.MusicScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
+import com.wuhui.wcl.ui.screen.VersionScreen
 
 /**
  * 应用根布局：横屏布局，左侧紧凑侧边栏 + 右侧页面内容。
@@ -113,7 +114,8 @@ fun WclRoot() {
                 .weight(1f)
                 .padding(8.dp),
         ) {
-            composable("home") { HomeScreen() }
+            composable("home") { HomeScreen(onOpenVersion = { navController.navigate("version") }) }
+            composable("version") { VersionScreen(onBack = { navController.popBackStack() }) }
             composable("download") { DownloadScreen() }
             composable("news") { NewsScreen() }
             composable("account") { AccountScreen() }
