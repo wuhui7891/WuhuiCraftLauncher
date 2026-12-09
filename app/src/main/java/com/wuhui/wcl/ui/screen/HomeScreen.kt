@@ -20,35 +20,50 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.wuhui.wcl.data.AccountRepository
 
 /**
- * 首页：账户卡片 + 启动按钮 + 功能入口。
+ * 首页：横屏左右分栏。左栏账户 + 版本，右栏启动按钮 + 功能入口。
  */
 @Composable
 fun HomeScreen() {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        AccountCard()
-        Spacer(Modifier.height(20.dp))
-        VersionCard()
-        Spacer(Modifier.height(20.dp))
-        LaunchButton()
-        Spacer(Modifier.height(24.dp))
-        FeatureGrid()
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            AccountCard()
+            VersionCard()
+            Spacer(Modifier.weight(1f))
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            LaunchButton()
+            FeatureGrid()
+        }
     }
 }
 
 @Composable
 private fun AccountCard() {
+    val context = LocalContext.current
+    val account = remember { AccountRepository.selected(context) }
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -58,12 +73,10 @@ private fun AccountCard() {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Card(
+            Surface(
                 modifier = Modifier.size(52.dp),
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                ),
+                color = MaterialTheme.colorScheme.primary,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.AccountCircle,
@@ -78,11 +91,11 @@ private fun AccountCard() {
                     .padding(start = 16.dp),
             ) {
                 Text(
-                    text = "未登录",
+                    text = account?.name ?: "未登录",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = "点击添加离线或外置账户",
+                    text = account?.typeLabel ?: "在「账户」页添加离线或外置账户",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
