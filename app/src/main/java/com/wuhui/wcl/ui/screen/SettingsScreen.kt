@@ -2,47 +2,151 @@ package com.wuhui.wcl.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.ui.theme.AppState
+import kotlin.math.roundToInt
 
 /**
- * 设置页：全局配置。
+ * 设置页：主题、内存、游戏目录等（参考主流启动器设置项）。
  */
 @Composable
 fun SettingsScreen() {
+    val context = LocalContext.current
+    val theme = AppState.theme
+    var memory by remember { mutableFloatStateOf(SettingsRepository.memoryMb(context).toFloat()) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Settings,
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
         Text(
             text = "设置",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(top = 16.dp),
+            style = MaterialTheme.typography.headlineMedium,
         )
-        Text(
-            text = "设置项接入中…",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+
+        // 外观
+        SettingCard(title = "外观") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = theme == SettingsRepository.Theme.SYSTEM,
+                    onClick = {
+                        AppState.theme = SettingsRepository.Theme.SYSTEM
+                        SettingsRepository.setTheme(context, SettingsRepository.Theme.SYSTEM)
+                    },
+                    label = { Text("跟随系统") },
+                )
+                FilterChip(
+                    selected = theme == SettingsRepository.Theme.LIGHT,
+                    onClick = {
+                        AppState.theme = SettingsRepository.Theme.LIGHT
+                        SettingsRepository.setTheme(context, SettingsRepository.Theme.LIGHT)
+                    },
+                    label = { Text("浅色") },
+                )
+                FilterChip(
+                    selected = theme == SettingsRepository.Theme.DARK,
+                    onClick = {
+                        AppState.theme = SettingsRepository.Theme.DARK
+                        SettingsRepository.setTheme(context, SettingsRepository.Theme.DARK)
+                    },
+                    label = { Text("深色") },
+                )
+            }
+        }
+
+        // 内存
+        SettingCard(title = "内存分配") {
+            Column {
+                Text(
+                    text = "${memory.roundToInt()} MB（${(memory / 1024).roundToInt()} GB）",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Slider(
+                    value = memory,
+                    onValueChange = { memory = it },
+                    onValueChangeFinished = {
+                        SettingsRepository.setMemoryMb(context, memory.roundToInt())
+                    },
+                    valueRange = 512f..8192f,
+                    steps = 14,
+                )
+                Text(
+                    text = "分配给 Minecraft 的最大内存，影响加载与流畅度",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // 游戏目录
+        SettingCard(title = "游戏目录") {
+            Column {
+                Text(
+                    text = SettingsRepository.gameDir(context),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "版本、模组、存档将存放于此目录",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // 关于
+        SettingCard(title = "关于") {
+            Column {
+                Text(
+                    text = "Wuhui Craft Launcher",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = "版本 0.1.0 · 从零原创 · Material 3",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingCard(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(10.dp))
+            content()
+        }
     }
 }

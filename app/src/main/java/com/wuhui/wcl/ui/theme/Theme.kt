@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.wuhui.wcl.data.SettingsRepository
 
 private val LightColors = lightColorScheme(
     primary = AccentLight,
@@ -46,9 +47,13 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun WclTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val darkTheme = when (AppState.theme) {
+        SettingsRepository.Theme.SYSTEM -> isSystemInDarkTheme()
+        SettingsRepository.Theme.LIGHT -> false
+        SettingsRepository.Theme.DARK -> true
+    }
     val colors = if (darkTheme) DarkColors else LightColors
     MaterialTheme(
         colorScheme = colors,

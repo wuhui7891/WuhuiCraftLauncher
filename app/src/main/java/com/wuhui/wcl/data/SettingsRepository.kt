@@ -1,0 +1,43 @@
+package com.wuhui.wcl.data
+
+import android.content.Context
+
+/**
+ * 启动器全局设置存储（从零实现，SharedPreferences 持久化）。
+ * 参考主流启动器的设置项：主题、内存、游戏目录等。
+ */
+object SettingsRepository {
+
+    enum class Theme { SYSTEM, LIGHT, DARK }
+
+    private const val PREFS = "wcl_settings"
+    private const val KEY_THEME = "theme"
+    private const val KEY_MEMORY = "memory_mb"
+    private const val KEY_GAME_DIR = "game_dir"
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun theme(context: Context): Theme {
+        val raw = prefs(context).getString(KEY_THEME, null) ?: return Theme.SYSTEM
+        return runCatching { Theme.valueOf(raw) }.getOrDefault(Theme.SYSTEM)
+    }
+
+    fun setTheme(context: Context, theme: Theme) {
+        prefs(context).edit().putString(KEY_THEME, theme.name).apply()
+    }
+
+    /** JVM 内存分配（MB），默认 2048。 */
+    fun memoryMb(context: Context): Int =
+        prefs(context).getInt(KEY_MEMORY, 2048)
+
+    fun setMemoryMb(context: Context, mb: Int) {
+        prefs(context).edit().putInt(KEY_MEMORY, mb).apply()
+    }
+
+    /** 游戏数据目录，默认 app 私有目录下的 .minecraft。 */
+    fun gameDir(context: Context): String {
+        val custom = prefs(context).getString(KEY_GAME_DIR, null)
+        return custom ?: context.filesDir.resolve(".minecraft").absolutePath
+    }
+}

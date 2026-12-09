@@ -1,16 +1,19 @@
 package com.wuhui.wcl
 
 import android.app.Application
+import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.ui.theme.AppState
 
 /**
  * Wuhui Craft Launcher 应用入口。
- * 负责全局初始化（后续：存储目录、运行时探测、日志等）。
+ * 负责全局初始化（存储目录、设置加载等）。
  */
 class WclApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        AppState.theme = SettingsRepository.theme(this)
     }
 
     companion object {
