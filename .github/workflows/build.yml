@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -31,3 +33,12 @@ jobs:
         with:
           name: wcl-debug
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish APK to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Wuhui Craft Launcher 最新构建
+          body: 从零原创的 Wuhui Craft Launcher，Material 3 黑白主题，自动构建产物。
+          files: app/build/outputs/apk/debug/*.apk
+          fail_on_unmatched_files: true
