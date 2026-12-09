@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Gamepad
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Settings
@@ -45,6 +46,7 @@ import com.wuhui.wcl.ui.screen.AccountScreen
 import com.wuhui.wcl.ui.screen.ControlScreen
 import com.wuhui.wcl.ui.screen.DownloadScreen
 import com.wuhui.wcl.ui.screen.HomeScreen
+import com.wuhui.wcl.ui.screen.MultiplayerScreen
 import com.wuhui.wcl.ui.screen.MusicScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
@@ -65,6 +67,7 @@ private val destinations = listOf(
     TopLevelDestination("account", "账户", Icons.Outlined.AccountCircle),
     TopLevelDestination("control", "键位", Icons.Outlined.Gamepad),
     TopLevelDestination("music", "音乐", Icons.Outlined.MusicNote),
+    TopLevelDestination("multiplayer", "联机", Icons.Outlined.Group),
     TopLevelDestination("settings", "设置", Icons.Outlined.Settings),
 )
 
@@ -116,6 +119,7 @@ fun WclRoot() {
             composable("account") { AccountScreen() }
             composable("control") { ControlScreen() }
             composable("music") { MusicScreen() }
+            composable("multiplayer") { MultiplayerScreen() }
             composable("settings") { SettingsScreen() }
         }
     }
