@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Gamepad
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.wuhui.wcl.ui.screen.AccountScreen
+import com.wuhui.wcl.ui.screen.ControlScreen
 import com.wuhui.wcl.ui.screen.DownloadScreen
 import com.wuhui.wcl.ui.screen.HomeScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
@@ -47,6 +49,7 @@ private val destinations = listOf(
     TopLevelDestination("download", "下载", Icons.Outlined.Download),
     TopLevelDestination("news", "资讯", Icons.Outlined.Article),
     TopLevelDestination("account", "账户", Icons.Outlined.AccountCircle),
+    TopLevelDestination("control", "键位", Icons.Outlined.Gamepad),
     TopLevelDestination("settings", "设置", Icons.Outlined.Settings),
 )
 
@@ -93,6 +96,7 @@ fun WclRoot() {
             composable("download") { DownloadScreen() }
             composable("news") { NewsScreen() }
             composable("account") { AccountScreen() }
+            composable("control") { ControlScreen() }
             composable("settings") { SettingsScreen() }
         }
     }
