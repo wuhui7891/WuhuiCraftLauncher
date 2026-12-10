@@ -80,7 +80,22 @@ object VersionDownloader {
         if (!jar.exists() || jar.length() != detail.clientJarSize) {
             download(detail.clientJarUrl, jar)
         }
-        onProgress(total + 1, total + 1, "完成")
+
+        // 5. 依赖库
+        val libs = detail.libraries.filter { it.artifactUrl != null && it.artifactPath != null }
+        var libDone = 0
+        for (lib in libs) {
+            val dest = File(gameDir, "libraries/${lib.artifactPath}")
+            if (!dest.exists() || dest.length() != lib.artifactSize) {
+                runCatching { download(lib.artifactUrl!!, dest) }
+            }
+            libDone++
+            if (libDone % 5 == 0 || libDone == libs.size) {
+                onProgress(libDone, libs.size, "下载依赖库")
+            }
+        }
+
+        onProgress(1, 1, "完成")
     }
 
     private fun parseAssetIndex(text: String): Map<String, AssetObject> {
