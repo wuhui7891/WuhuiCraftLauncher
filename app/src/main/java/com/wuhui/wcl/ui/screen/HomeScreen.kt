@@ -94,6 +94,8 @@ fun HomeScreen(onOpenVersion: () -> Unit = {}) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, "准备图形运行时…", Toast.LENGTH_SHORT).show()
                 }
+                val librariesDir = File(gameDir, "libraries")
+                LwjglManager.installJars(context, librariesDir) { }
                 val nativesDir = File(gameDir, "versions/${detail.id}/natives").apply { mkdirs() }
                 LwjglManager.installNatives(context, nativesDir) { }
 

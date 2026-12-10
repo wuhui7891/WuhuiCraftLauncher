@@ -58,7 +58,7 @@ object LwjglManager {
         }
     }
 
-    /** 下载 LWJGL jar 到指定目录（覆盖同版本 x86 jar）。 */
+    /** 下载 LWJGL jar 并覆盖到 maven 路径（替换 x86 版）。 */
     fun installJars(context: Context, libsDir: File, onProgress: (String) -> Unit) {
         val target = File(context.filesDir, "runtime/lwjgl/$LWJGL_VER").apply { mkdirs() }
         for (jar in lwjglJars) {
@@ -66,12 +66,16 @@ object LwjglManager {
             if (dest.exists() && dest.length() > 0) continue
             val url = "$BASE/LWJGL/$LWJGL_VER/libs/$LWJGL_VER/$jar"
             onProgress("下载 $jar")
-            download(url, dest)
+            runCatching { download(url, dest) }
         }
-        // 复制到 natives 目录供 LWJGL 加载
+        // 复制到 maven 路径：org/lwjgl/{name}/{version}/{name}-{version}.jar
         lwjglJars.forEach { jar ->
             val src = File(target, jar)
-            if (src.exists()) src.copyTo(File(libsDir, jar), overwrite = true)
+            if (!src.exists()) return@forEach
+            val name = jar.removeSuffix(".jar")
+            val mavenPath = File(libsDir, "org/lwjgl/$name/$LWJGL_VER/$name-$LWJGL_VER.jar")
+            mavenPath.parentFile?.mkdirs()
+            src.copyTo(mavenPath, overwrite = true)
         }
     }
 
