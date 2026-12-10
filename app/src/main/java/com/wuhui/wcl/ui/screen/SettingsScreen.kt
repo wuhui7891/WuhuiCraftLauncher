@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.launch.Renderer
 import com.wuhui.wcl.net.Mirror
 import com.wuhui.wcl.ui.theme.AppState
 import kotlin.math.roundToInt
@@ -165,6 +166,30 @@ fun SettingsScreen() {
                 }
                 Text(
                     text = "镜像源走 BMCLAPI 国内镜像，下载快；官方源走 Mojang 官方服务器（较慢）",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // 渲染器
+        SettingCard(title = "渲染器") {
+            Column {
+                var renderer by remember { mutableStateOf(SettingsRepository.renderer(context)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Renderer.entries.forEach { r ->
+                        FilterChip(
+                            selected = renderer == r,
+                            onClick = {
+                                renderer = r
+                                SettingsRepository.setRenderer(context, r)
+                            },
+                            label = { Text(r.label) },
+                        )
+                    }
+                }
+                Text(
+                    text = "渲染器决定 OpenGL 如何渲染，MG（MobileGlues）兼容性最好，默认推荐",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -16,10 +16,21 @@ object GameLauncher {
         gameDir: String,
         memoryMb: Int,
         jreBinDir: String,
+        renderer: Renderer,
+        nativesDir: String,
+        nativeLibDir: String,
         onLog: (String) -> Unit,
         onExit: (Int) -> Unit,
     ) {
-        val command = LaunchArguments.build(detail, account, gameDir, memoryMb)
+        val command = LaunchArguments.build(
+            detail = detail,
+            account = account,
+            gameDir = gameDir,
+            memoryMb = memoryMb,
+            renderer = renderer,
+            nativesDir = nativesDir,
+            nativeLibDir = nativeLibDir,
+        )
         val java = File(jreBinDir, "java").absolutePath
 
         val cmd = mutableListOf<String>()

@@ -108,12 +108,17 @@ fun HomeScreen(
 
                 handler.post { statusText = "正在启动游戏…" }
                 val jreBin = javaPath.substringBeforeLast('/')
+                val renderer = SettingsRepository.renderer(context)
+                val nativeLibDir = context.applicationInfo.nativeLibraryDir
                 GameLauncher.launch(
                     detail = detail,
                     account = account,
                     gameDir = gameDir,
                     memoryMb = memoryMb,
                     jreBinDir = jreBin,
+                    renderer = renderer,
+                    nativesDir = nativesDir.absolutePath,
+                    nativeLibDir = nativeLibDir,
                     onLog = { },
                     onExit = { code ->
                         handler.post {

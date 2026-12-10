@@ -1,6 +1,7 @@
 package com.wuhui.wcl.data
 
 import android.content.Context
+import com.wuhui.wcl.launch.Renderer
 
 /**
  * 启动器全局设置存储（从零实现，SharedPreferences 持久化）。
@@ -16,6 +17,7 @@ object SettingsRepository {
     private const val KEY_GAME_DIR = "game_dir"
     private const val KEY_SELECTED_VERSION = "selected_version"
     private const val KEY_DOWNLOAD_SOURCE = "download_source"
+    private const val KEY_RENDERER = "renderer"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -61,5 +63,13 @@ object SettingsRepository {
 
     fun setUseMirror(context: Context, useMirror: Boolean) {
         prefs(context).edit().putBoolean(KEY_DOWNLOAD_SOURCE, useMirror).apply()
+    }
+
+    /** 当前选择的渲染器。 */
+    fun renderer(context: Context): Renderer =
+        Renderer.fromName(prefs(context).getString(KEY_RENDERER, null))
+
+    fun setRenderer(context: Context, renderer: Renderer) {
+        prefs(context).edit().putString(KEY_RENDERER, renderer.name).apply()
     }
 }

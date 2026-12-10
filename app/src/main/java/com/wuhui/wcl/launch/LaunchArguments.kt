@@ -21,6 +21,9 @@ object LaunchArguments {
         account: Account,
         gameDir: String,
         memoryMb: Int,
+        renderer: Renderer,
+        nativesDir: String,
+        nativeLibDir: String,
     ): LaunchCommand {
         val versionDir = "$gameDir/versions/${detail.id}"
         val classpath = buildClasspath(detail, gameDir)
@@ -44,7 +47,7 @@ object LaunchArguments {
         )
 
         return LaunchCommand(
-            jvmArgs = renderJvm(detail, vars, memoryMb),
+            jvmArgs = renderJvm(detail, vars, memoryMb, renderer, nativesDir, nativeLibDir),
             gameArgs = renderGame(detail, vars),
             mainClass = detail.mainClass,
             classpath = classpath,
@@ -64,9 +67,21 @@ object LaunchArguments {
         detail: VersionDetail,
         vars: Map<String, String>,
         memoryMb: Int,
+        renderer: Renderer,
+        nativesDir: String,
+        nativeLibDir: String,
     ): List<String> {
         val result = mutableListOf<String>()
         result.add("-Xmx${memoryMb}m")
+        // LWJGL 渲染器与 native 配置
+        result.add("-Dorg.lwjgl.opengl.libname=${renderer.glName}")
+        result.add("-Dorg.lwjgl.egl.libname=${renderer.eglName}")
+        result.add("-Dorg.lwjgl.openal.libname=$nativeLibDir/libopenal.so")
+        result.add("-Dorg.lwjgl.freetype.libname=$nativesDir/libfreetype.so")
+        result.add("-Dorg.lwjgl.librarypath=$nativesDir")
+        result.add("-Dorg.lwjgl.system.allocator=system")
+        result.add("-Dglfwstub.initEgl=false")
+        result.add("-Djna.library.path=$nativesDir")
         detail.jvmArgs.forEach { arg -> result.add(render(arg, vars)) }
         return result
     }
