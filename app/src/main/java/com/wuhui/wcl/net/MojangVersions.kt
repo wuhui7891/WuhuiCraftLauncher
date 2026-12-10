@@ -22,7 +22,7 @@ object MojangVersions {
     /** 拉取全部版本（按清单顺序，新版本在前）。 */
     fun fetchManifest(): List<VersionInfo> {
         val request = Request.Builder()
-            .url(Mirror.VERSION_MANIFEST)
+            .url(Mirror.versionManifest())
             .header("User-Agent", USER_AGENT)
             .build()
         client.newCall(request).execute().use { resp ->

@@ -15,6 +15,7 @@ object SettingsRepository {
     private const val KEY_MEMORY = "memory_mb"
     private const val KEY_GAME_DIR = "game_dir"
     private const val KEY_SELECTED_VERSION = "selected_version"
+    private const val KEY_DOWNLOAD_SOURCE = "download_source"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -52,5 +53,13 @@ object SettingsRepository {
 
     fun setSelectedVersion(context: Context, versionId: String) {
         prefs(context).edit().putString(KEY_SELECTED_VERSION, versionId).apply()
+    }
+
+    /** 是否使用镜像下载源（true=BMCLAPI 镜像，false=Mojang 官方源）。 */
+    fun useMirror(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DOWNLOAD_SOURCE, true)
+
+    fun setUseMirror(context: Context, useMirror: Boolean) {
+        prefs(context).edit().putBoolean(KEY_DOWNLOAD_SOURCE, useMirror).apply()
     }
 }

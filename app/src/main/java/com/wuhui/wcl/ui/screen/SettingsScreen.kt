@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.net.Mirror
 import com.wuhui.wcl.ui.theme.AppState
 import kotlin.math.roundToInt
 
@@ -132,6 +133,38 @@ fun SettingsScreen() {
                 }
                 Text(
                     text = "版本、模组、存档将存放于此目录",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // 下载源
+        SettingCard(title = "下载源") {
+            Column {
+                var useMirror by remember { mutableStateOf(SettingsRepository.useMirror(context)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = useMirror,
+                        onClick = {
+                            useMirror = true
+                            Mirror.useMirror = true
+                            SettingsRepository.setUseMirror(context, true)
+                        },
+                        label = { Text("镜像源（快）") },
+                    )
+                    FilterChip(
+                        selected = !useMirror,
+                        onClick = {
+                            useMirror = false
+                            Mirror.useMirror = false
+                            SettingsRepository.setUseMirror(context, false)
+                        },
+                        label = { Text("官方源") },
+                    )
+                }
+                Text(
+                    text = "镜像源走 BMCLAPI 国内镜像，下载快；官方源走 Mojang 官方服务器（较慢）",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

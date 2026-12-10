@@ -2,6 +2,7 @@ package com.wuhui.wcl
 
 import android.app.Application
 import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.net.Mirror
 import com.wuhui.wcl.ui.theme.AppState
 
 /**
@@ -14,6 +15,7 @@ class WclApp : Application() {
         super.onCreate()
         instance = this
         AppState.theme = SettingsRepository.theme(this)
+        Mirror.useMirror = SettingsRepository.useMirror(this)
     }
 
     companion object {

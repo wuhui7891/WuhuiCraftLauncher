@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -108,6 +109,19 @@ fun VersionScreen(onBack: () -> Unit) {
         }
     }
 
+    val gameDir = SettingsRepository.gameDir(context)
+
+    fun isDownloaded(id: String): Boolean =
+        File(gameDir, "versions/$id/$id.jar").exists()
+
+    fun deleteVersion(version: VersionInfo) {
+        val dir = File(gameDir, "versions/${version.id}")
+        if (dir.exists()) {
+            dir.deleteRecursively()
+            Toast.makeText(context, "已删除 ${version.id}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     val filtered = when (filter) {
         "release" -> versions.filter { it.type == "release" }
         "snapshot" -> versions.filter { it.type == "snapshot" }
@@ -184,6 +198,7 @@ fun VersionScreen(onBack: () -> Unit) {
                     VersionItem(
                         version = v,
                         selected = selectedVersion == v.id,
+                        downloaded = isDownloaded(v.id),
                         downloading = downloading == v.id,
                         onClick = {
                             SettingsRepository.setSelectedVersion(context, v.id)
@@ -191,6 +206,7 @@ fun VersionScreen(onBack: () -> Unit) {
                             Toast.makeText(context, "已选择 ${v.id}", Toast.LENGTH_SHORT).show()
                         },
                         onDownload = { download(v) },
+                        onDelete = { deleteVersion(v) },
                     )
                 }
             }
@@ -202,9 +218,11 @@ fun VersionScreen(onBack: () -> Unit) {
 private fun VersionItem(
     version: VersionInfo,
     selected: Boolean,
+    downloaded: Boolean,
     downloading: Boolean,
     onClick: () -> Unit,
     onDownload: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -224,16 +242,26 @@ private fun VersionItem(
                     else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = if (selected) "已选择 · ${typeLabel(version.type)}"
-                    else "${typeLabel(version.type)} · ${version.releaseTime}",
+                    text = buildString {
+                        append(typeLabel(version.type))
+                        if (selected) append(" · 已选择")
+                        if (downloaded) append(" · 已下载")
+                        if (!selected && !downloaded) append(" · ${version.releaseTime}")
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (downloading) {
-                CircularProgressIndicator(modifier = Modifier.width(24.dp))
-            } else {
-                IconButton(onClick = onDownload) {
+            when {
+                downloading -> CircularProgressIndicator(modifier = Modifier.width(24.dp))
+                downloaded -> IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = "删除",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                else -> IconButton(onClick = onDownload) {
                     Icon(
                         imageVector = Icons.Outlined.Download,
                         contentDescription = "下载",
