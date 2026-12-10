@@ -11,18 +11,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import com.wuhui.wcl.data.SettingsRepository
 import com.wuhui.wcl.ui.theme.AppState
 import kotlin.math.roundToInt
@@ -106,11 +110,26 @@ fun SettingsScreen() {
         // 游戏目录
         SettingCard(title = "游戏目录") {
             Column {
-                Text(
-                    text = SettingsRepository.gameDir(context),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                var dirInput by remember {
+                    mutableStateOf(SettingsRepository.gameDir(context))
+                }
+                OutlinedTextField(
+                    value = dirInput,
+                    onValueChange = { dirInput = it },
+                    label = { Text("游戏目录路径") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = {
+                    val p = dirInput.trim()
+                    if (p.isNotEmpty()) {
+                        SettingsRepository.setGameDir(context, p)
+                        Toast.makeText(context, "已设置游戏目录", Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Text("保存目录")
+                }
                 Text(
                     text = "版本、模组、存档将存放于此目录",
                     style = MaterialTheme.typography.labelMedium,

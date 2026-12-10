@@ -11,11 +11,12 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Minecraft 版本下载器（从零实现）。
- * 下载版本 JSON、资源索引、资源文件与主 jar 到游戏目录。
+ * 下载版本 JSON、资源索引、资源文件、主 jar 与依赖库到游戏目录。
+ * 统一走 BMCLAPI 镜像。
  */
 object VersionDownloader {
 
-    private const val RESOURCE_BASE = "https://resources.download.minecraft.net"
+    private const val USER_AGENT = "WuhuiCraftLauncher/0.1.0"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -35,13 +36,13 @@ object VersionDownloader {
     ) {
         // 1. 版本 JSON
         onProgress(0, 1, "下载版本信息")
-        val versionJson = getText(version.url)
+        val versionJson = getText(Mirror.map(version.url))
         val detail = parseVersionDetail(versionJson)
         val versionDir = File(gameDir, "versions/${detail.id}").apply { mkdirs() }
         File(versionDir, "${detail.id}.json").writeText(versionJson)
 
         // 2. 资源索引
-        val indexText = getText(detail.assetIndexUrl)
+        val indexText = getText(Mirror.map(detail.assetIndexUrl))
         val indexDir = File(gameDir, "assets/indexes").apply { mkdirs() }
         File(indexDir, "${detail.assetIndexId}.json").writeText(indexText)
         val objects = parseAssetIndex(indexText)
@@ -51,14 +52,13 @@ object VersionDownloader {
         val total = objects.size
         val done = AtomicInteger(0)
         val lock = Object()
-        objects.entries.toList().chunked(8).forEach { chunk ->
-            val threads = chunk.map { (_, obj) ->
+        objects.values.toList().chunked(8).forEach { chunk ->
+            val threads = chunk.map { obj ->
                 Thread {
                     try {
-                        val sub = obj.hash.substring(0, 2)
-                        val dest = File(objectDir, "$sub/${obj.hash}")
+                        val dest = File(objectDir, "${obj.hash.substring(0, 2)}/${obj.hash}")
                         if (!dest.exists() || dest.length() != obj.size) {
-                            download("$RESOURCE_BASE/$sub/${obj.hash}", dest)
+                            download(Mirror.assetUrl(obj.hash), dest)
                         }
                     } catch (e: Exception) {
                         // 单个资源失败不中断整体
@@ -78,7 +78,7 @@ object VersionDownloader {
         onProgress(total, total + 1, "下载主程序")
         val jar = File(versionDir, "${detail.id}.jar")
         if (!jar.exists() || jar.length() != detail.clientJarSize) {
-            download(detail.clientJarUrl, jar)
+            download(Mirror.map(detail.clientJarUrl), jar)
         }
 
         // 5. 依赖库
@@ -87,7 +87,7 @@ object VersionDownloader {
         for (lib in libs) {
             val dest = File(gameDir, "libraries/${lib.artifactPath}")
             if (!dest.exists() || dest.length() != lib.artifactSize) {
-                runCatching { download(lib.artifactUrl!!, dest) }
+                runCatching { download(Mirror.map(lib.artifactUrl!!), dest) }
             }
             libDone++
             if (libDone % 5 == 0 || libDone == libs.size) {
@@ -113,7 +113,7 @@ object VersionDownloader {
     }
 
     private fun getText(url: String): String {
-        val request = Request.Builder().url(url).build()
+        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         client.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw java.io.IOException("下载失败 HTTP ${resp.code}")
             return resp.body?.string() ?: ""
@@ -122,7 +122,7 @@ object VersionDownloader {
 
     private fun download(url: String, dest: File) {
         dest.parentFile?.mkdirs()
-        val request = Request.Builder().url(url).build()
+        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         client.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw java.io.IOException("下载失败 HTTP ${resp.code}")
             resp.body?.byteStream()?.use { input ->

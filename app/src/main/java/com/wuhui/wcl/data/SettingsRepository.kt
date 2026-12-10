@@ -40,4 +40,8 @@ object SettingsRepository {
         val custom = prefs(context).getString(KEY_GAME_DIR, null)
         return custom ?: context.filesDir.resolve(".minecraft").absolutePath
     }
+
+    fun setGameDir(context: Context, path: String) {
+        prefs(context).edit().putString(KEY_GAME_DIR, path).apply()
+    }
 }

@@ -96,10 +96,19 @@ object Yggdrasil {
     private fun post(url: String, json: String): JSONObject {
         val request = Request.Builder()
             .url(url)
+            .header("User-Agent", "WuhuiCraftLauncher/0.1.0")
             .post(json.toRequestBody(JSON))
             .build()
         client.newCall(request).execute().use { resp ->
             val text = resp.body?.string() ?: ""
+            if (!resp.isSuccessful) {
+                val msg = try {
+                    JSONObject(text).optString("errorMessage").ifBlank { "HTTP ${resp.code}" }
+                } catch (e: Exception) {
+                    "HTTP ${resp.code}"
+                }
+                throw AuthException(msg)
+            }
             return parseJson(text)
         }
     }

@@ -8,12 +8,11 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Mojang 版本清单客户端（从零实现）。
- * 数据源：Mojang 官方 version_manifest。
+ * 走 BMCLAPI 镜像，提升大陆访问速度。
  */
 object MojangVersions {
 
-    private const val MANIFEST_URL =
-        "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+    private const val USER_AGENT = "WuhuiCraftLauncher/0.1.0"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -22,7 +21,10 @@ object MojangVersions {
 
     /** 拉取全部版本（按清单顺序，新版本在前）。 */
     fun fetchManifest(): List<VersionInfo> {
-        val request = Request.Builder().url(MANIFEST_URL).build()
+        val request = Request.Builder()
+            .url(Mirror.VERSION_MANIFEST)
+            .header("User-Agent", USER_AGENT)
+            .build()
         client.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) {
                 throw java.io.IOException("获取版本清单失败 HTTP ${resp.code}")
