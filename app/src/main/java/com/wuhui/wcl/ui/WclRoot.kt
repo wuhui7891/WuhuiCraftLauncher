@@ -57,6 +57,7 @@ import com.wuhui.wcl.ui.screen.HomeScreen
 import com.wuhui.wcl.ui.screen.MultiplayerScreen
 import com.wuhui.wcl.ui.screen.MusicScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
+import com.wuhui.wcl.ui.screen.RemoteVersionScreen
 import com.wuhui.wcl.ui.screen.RuntimeSetupScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
 import com.wuhui.wcl.ui.screen.VersionScreen
@@ -180,7 +181,15 @@ fun WclRoot() {
                     },
                 )
             }
-            composable("version") { VersionScreen(onBack = { navController.popBackStack() }) }
+            composable("version") {
+                VersionScreen(
+                    onBack = { navController.popBackStack() },
+                    onInstallNew = { navController.navigate("remote_version") },
+                )
+            }
+            composable("remote_version") {
+                RemoteVersionScreen(onBack = { navController.popBackStack() })
+            }
             composable("download") {
                 DownloadScreen(onOpenVersion = { navController.navigate("version") })
             }
