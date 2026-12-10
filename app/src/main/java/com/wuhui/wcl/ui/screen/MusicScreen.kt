@@ -46,7 +46,24 @@ fun MusicScreen() {
     val context = LocalContext.current
     val musicDir = remember { File(context.filesDir, "music").apply { mkdirs() } }
     var tracks by remember { mutableStateOf(loadTracks(musicDir)) }
-    val player = remember { MediaPlayer() }
+    val player = remember {
+        MediaPlayer().apply {
+            setOnPreparedListener { mp ->
+                mp.start()
+                isPlaying = true
+            }
+            setOnCompletionListener {
+                isPlaying = false
+                playingName = null
+            }
+            setOnErrorListener { _, what, extra ->
+                isPlaying = false
+                playingName = null
+                Toast.makeText(context, "播放出错（$what/$extra）", Toast.LENGTH_SHORT).show()
+                true
+            }
+        }
+    }
     var playingName by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
 
@@ -61,7 +78,8 @@ fun MusicScreen() {
         var ok = 0
         for (uri in uris) {
             try {
-                val name = queryName(uri) ?: "track_${System.currentTimeMillis()}.mp3"
+                val name = queryDisplayName(context, uri)
+                    ?: "track_${System.currentTimeMillis()}.mp3"
                 val dest = uniqueFile(musicDir, name)
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     dest.outputStream().use { output -> input.copyTo(output) }
@@ -76,21 +94,24 @@ fun MusicScreen() {
     }
 
     fun toggle(name: String) {
+        val file = File(musicDir, name)
+        if (!file.exists() || file.length() == 0L) {
+            Toast.makeText(context, "文件不存在或为空", Toast.LENGTH_SHORT).show()
+            return
+        }
         try {
             if (playingName == name && isPlaying) {
                 player.pause()
                 isPlaying = false
-            } else {
-                val file = File(musicDir, name)
-                player.reset()
-                player.setDataSource(file.absolutePath)
-                player.prepare()
-                player.start()
-                playingName = name
-                isPlaying = true
+                return
             }
+            player.reset()
+            player.setDataSource(file.absolutePath)
+            player.prepareAsync()
+            playingName = name
+            isPlaying = false
         } catch (e: Exception) {
-            Toast.makeText(context, "无法播放该文件", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "无法播放：${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -187,7 +208,8 @@ private fun MusicItem(
 }
 
 private fun loadTracks(dir: File): List<String> =
-    dir.listFiles()?.filter { it.isFile }?.map { it.name }?.sorted() ?: emptyList()
+    dir.listFiles()?.filter { it.isFile && it.length() > 0 }?.map { it.name }?.sorted()
+        ?: emptyList()
 
 private fun uniqueFile(dir: File, name: String): File {
     var f = File(dir, name)
@@ -202,6 +224,16 @@ private fun uniqueFile(dir: File, name: String): File {
     return f
 }
 
-private fun queryName(uri: android.net.Uri): String? {
+private fun queryDisplayName(context: android.content.Context, uri: android.net.Uri): String? {
+    try {
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0 && cursor.moveToFirst()) {
+                return cursor.getString(idx)
+            }
+        }
+    } catch (e: Exception) {
+        // 回退到路径段
+    }
     return uri.lastPathSegment
 }

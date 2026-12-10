@@ -9,28 +9,39 @@ import org.json.JSONObject
 /**
  * FCL 键位文件导入器（从零实现）。
  *
- * 仅解析 FCL 键位 JSON 的数据结构（viewData → buttonList/directionList），
- * 提取按钮位置尺寸与按键映射，转成本项目的 ControlLayout 模型。
+ * FCL 键位导出格式（controller 格式）：
+ * 顶层含 buttonStyles / directionStyles / viewGroups[]，
+ * 每个 viewGroup 内有 viewData.buttonList / viewData.directionList。
  *
- * 坐标说明：
- *  - 尺寸：优先 percentageWidth/Height.size（0~1 相对屏幕比例）；
- *    绝对尺寸按 1000 基准近似归一化。
- *  - 位置：FCL 存的是像素坐标，导入时按横屏 1280×720 基准近似归一化。
+ * 坐标与尺寸均为千分比（0~1000），导入时除以 1000 归一化为 0~1。
+ * 仅导入有按键映射的按钮（无 outputKeycodes 的纯 UI 控件忽略）。
  */
 object FclControlImporter {
 
-    private const val BASE_W = 1280f
-    private const val BASE_H = 720f
-
     fun import(jsonText: String): ControlLayout {
         val root = JSONObject(jsonText)
-        val viewData = root.optJSONObject("viewData") ?: root
         val name = root.optString("name").ifBlank { "导入的键位" }
-        return ControlLayout(
-            name = name,
-            buttons = parseButtons(viewData.optJSONArray("buttonList")),
-            directions = parseDirections(viewData.optJSONArray("directionList")),
-        )
+
+        val buttons = mutableListOf<ControlButton>()
+        val directions = mutableListOf<ControlDirection>()
+
+        // 遍历 viewGroups
+        root.optJSONArray("viewGroups")?.let { groups ->
+            for (gi in 0 until groups.length()) {
+                val viewData = groups.optJSONObject(gi)?.optJSONObject("viewData") ?: continue
+                buttons += parseButtons(viewData.optJSONArray("buttonList"))
+                directions += parseDirections(viewData.optJSONArray("directionList"))
+            }
+        }
+
+        // 兼容单组旧格式：顶层直接是 viewData
+        if (buttons.isEmpty() && directions.isEmpty()) {
+            val viewData = root.optJSONObject("viewData") ?: root
+            buttons += parseButtons(viewData.optJSONArray("buttonList"))
+            directions += parseDirections(viewData.optJSONArray("directionList"))
+        }
+
+        return ControlLayout(name = name, buttons = buttons, directions = directions)
     }
 
     private fun parseButtons(arr: JSONArray?): List<ControlButton> {
@@ -39,13 +50,13 @@ object FclControlImporter {
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
             val base = obj.optJSONObject("baseInfo") ?: JSONObject()
-            val press = obj.optJSONObject("event")
-                ?.optJSONObject("pressEvent")
-            val keys = press?.optJSONArray("outputKeycodes")?.let { codes ->
-                (0 until codes.length())
-                    .map { codes.optInt(it) }
-                    .filter { it != 0 }
-            } ?: emptyList()
+            val event = obj.optJSONObject("event") ?: JSONObject()
+
+            // 优先 pressEvent，否则取首个有按键的事件
+            val keys = eventKeycodes(event.optJSONObject("pressEvent"))
+                .ifEmpty { eventKeycodes(event.optJSONObject("longPressEvent")) }
+                .ifEmpty { eventKeycodes(event.optJSONObject("clickEvent")) }
+                .ifEmpty { eventKeycodes(event.optJSONObject("doubleClickEvent")) }
             if (keys.isEmpty()) continue
 
             val (w, h) = size(base)
@@ -88,19 +99,22 @@ object FclControlImporter {
         return result
     }
 
+    private fun eventKeycodes(event: JSONObject?): List<Int> {
+        val arr = event?.optJSONArray("outputKeycodes") ?: return emptyList()
+        return (0 until arr.length()).map { arr.optInt(it) }.filter { it != 0 }
+    }
+
     private fun size(base: JSONObject): Pair<Float, Float> {
         val pw = base.optJSONObject("percentageWidth")
         val ph = base.optJSONObject("percentageHeight")
-        val w = pw?.optDouble("size")?.toFloat()
-            ?: (base.optInt("absoluteWidth", 50) / 1000f)
-        val h = ph?.optDouble("size")?.toFloat()
-            ?: (base.optInt("absoluteHeight", 50) / 1000f)
+        val w = (pw?.optDouble("size") ?: 0.0).toFloat() / 1000f
+        val h = (ph?.optDouble("size") ?: 0.0).toFloat() / 1000f
         return w to h
     }
 
     private fun position(base: JSONObject): Pair<Float, Float> {
-        val x = base.optInt("xPosition", 0) / BASE_W
-        val y = base.optInt("yPosition", 0) / BASE_H
+        val x = base.optInt("xPosition", 0) / 1000f
+        val y = base.optInt("yPosition", 0) / 1000f
         return x to y
     }
 
