@@ -129,7 +129,9 @@ fun WclRoot() {
                 )
             }
             composable("version") { VersionScreen(onBack = { navController.popBackStack() }) }
-            composable("download") { DownloadScreen() }
+            composable("download") {
+                DownloadScreen(onOpenVersion = { navController.navigate("version") })
+            }
             composable("news") { NewsScreen() }
             composable("account") { AccountScreen() }
             composable("control") { ControlScreen() }

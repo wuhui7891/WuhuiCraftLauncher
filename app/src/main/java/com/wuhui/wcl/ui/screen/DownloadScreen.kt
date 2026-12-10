@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +59,7 @@ private fun typeLabel(type: String): String = when (type) {
  * 下载中心：搜索 Modrinth 并下载模组/资源包到本地下载目录。
  */
 @Composable
-fun DownloadScreen() {
+fun DownloadScreen(onOpenVersion: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -67,26 +69,28 @@ fun DownloadScreen() {
     var downloadingSlug by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    fun search() {
-        val q = query.trim()
-        if (q.isEmpty()) return
+    fun load(queryText: String) {
         searching = true
         error = null
         scope.launch(Dispatchers.IO) {
             try {
-                val list = Modrinth.search(q)
+                val list = Modrinth.search(queryText.trim())
                 withContext(Dispatchers.Main) {
                     results = list
                     searching = false
-                    if (list.isEmpty()) error = "没有搜到结果"
+                    if (list.isEmpty()) error = "没有结果"
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     searching = false
-                    error = e.message ?: "搜索失败"
+                    error = e.message ?: "加载失败"
                 }
             }
         }
+    }
+
+    LaunchedEffect(Unit) {
+        load("") // 初始直接展示热门，无需搜索
     }
 
     fun download(mod: ModInfo) {
@@ -116,10 +120,20 @@ fun DownloadScreen() {
             .fillMaxSize()
             .padding(16.dp),
     ) {
-        Text(
-            text = "下载中心",
-            style = MaterialTheme.typography.headlineMedium,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "下载中心",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Button(onClick = onOpenVersion) {
+                Icon(Icons.Outlined.SportsEsports, contentDescription = null)
+                Text("下载游戏版本", modifier = Modifier.padding(start = 6.dp))
+            }
+        }
         Spacer(Modifier.padding(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -132,10 +146,10 @@ fun DownloadScreen() {
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { search() }),
+                keyboardActions = KeyboardActions(onSearch = { load(query) }),
             )
             Spacer(Modifier.width(12.dp))
-            Button(onClick = { search() }, enabled = !searching) {
+            Button(onClick = { load(query) }, enabled = !searching) {
                 if (searching) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),

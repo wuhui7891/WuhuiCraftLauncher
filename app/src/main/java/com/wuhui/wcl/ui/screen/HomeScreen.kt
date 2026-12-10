@@ -57,6 +57,8 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var statusText by remember { mutableStateOf("") }
+    val handler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
 
     fun launchGame() {
         val account = AccountRepository.selected(context)
@@ -86,22 +88,25 @@ fun HomeScreen(
                 // 安装 JRE（如未安装）
                 var javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
                 if (javaPath == null) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "正在安装 Java 运行时…", Toast.LENGTH_LONG).show()
+                    handler.post { statusText = "正在下载 Java 运行时…" }
+                    JreInstaller.install(context) { msg ->
+                        handler.post { statusText = msg }
                     }
-                    JreInstaller.install(context) { }
                     javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
                         ?: throw IOException("JRE 安装失败")
                 }
                 // 安装 LWJGL ARM 运行时（jar + 图形 native 库）
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "准备图形运行时…", Toast.LENGTH_SHORT).show()
-                }
+                handler.post { statusText = "准备图形运行时…" }
                 val librariesDir = File(gameDir, "libraries")
-                LwjglManager.installJars(context, librariesDir) { }
+                LwjglManager.installJars(context, librariesDir) { msg ->
+                    handler.post { statusText = msg }
+                }
                 val nativesDir = File(gameDir, "versions/${detail.id}/natives").apply { mkdirs() }
-                LwjglManager.installNatives(context, nativesDir) { }
+                LwjglManager.installNatives(context, nativesDir) { msg ->
+                    handler.post { statusText = msg }
+                }
 
+                handler.post { statusText = "正在启动游戏…" }
                 val jreBin = javaPath.substringBeforeLast('/')
                 GameLauncher.launch(
                     detail = detail,
@@ -111,13 +116,15 @@ fun HomeScreen(
                     jreBinDir = jreBin,
                     onLog = { },
                     onExit = { code ->
-                        scope.launch(Dispatchers.Main) {
+                        handler.post {
+                            statusText = "游戏已退出（$code）"
                             Toast.makeText(context, "游戏已退出（$code）", Toast.LENGTH_SHORT).show()
                         }
                     },
                 )
             } catch (e: Exception) {
-                scope.launch(Dispatchers.Main) {
+                handler.post {
+                    statusText = "启动失败：${e.message}"
                     Toast.makeText(context, "启动失败：${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
@@ -143,6 +150,13 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LaunchButton(onClick = { launchGame() })
+            if (statusText.isNotEmpty()) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             FeatureGrid(onNavigate = onNavigate)
         }
     }

@@ -28,11 +28,16 @@ object Modrinth {
     private const val USER_AGENT = "WuhuiCraftLauncher/0.1 (from-zero launcher)"
 
     /**
-     * 搜索项目，返回摘要列表。
+     * 搜索项目。query 为空时返回热门（按下载量排序）。
      */
-    fun search(query: String, limit: Int = 20): List<ModInfo> {
-        val q = URLEncoder.encode(query, "UTF-8")
-        val json = getJson("$BASE/search?query=$q&limit=$limit")
+    fun search(query: String = "", limit: Int = 20): List<ModInfo> {
+        val url = if (query.isBlank()) {
+            "$BASE/search?limit=$limit&index=downloads"
+        } else {
+            val q = URLEncoder.encode(query, "UTF-8")
+            "$BASE/search?query=$q&limit=$limit&index=relevance"
+        }
+        val json = getJson(url)
         val hits = json.optJSONArray("hits") ?: return emptyList()
         val result = mutableListOf<ModInfo>()
         for (i in 0 until hits.length()) {

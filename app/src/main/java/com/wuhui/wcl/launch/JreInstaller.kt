@@ -2,13 +2,11 @@ package com.wuhui.wcl.launch
 
 import android.content.Context
 import android.os.Build
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import com.wuhui.wcl.net.DownloadUtil
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import java.io.File
 import java.io.FileInputStream
-import java.util.concurrent.TimeUnit
 
 /**
  * JRE 安装器（从零实现）。
@@ -18,11 +16,6 @@ object JreInstaller {
 
     private const val JRE_BASE =
         "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-ec28559"
-
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
-        .build()
 
     /** 目标 JRE 目录（files/runtime/jre17）。 */
     fun targetDir(context: Context): File = File(context.filesDir, "runtime/jre17")
@@ -39,10 +32,22 @@ object JreInstaller {
 
         val abi = abi()
         val fileName = jreFileName(abi)
-        onProgress("下载 JRE（$abi）…")
         val tarXz = File(context.cacheDir, fileName)
-        download(JRE_BASE + "/" + fileName, tarXz)
 
+        // 下载（多镜像自动回退）
+        onProgress("下载 JRE（$abi，约 38MB）…")
+        DownloadUtil.download(JRE_BASE + "/" + fileName, tarXz) { done, total ->
+            val doneMb = done / (1024 * 1024)
+            val tip = if (total > 0) {
+                val totalMb = total / (1024 * 1024)
+                "下载 JRE：${doneMb}MB / ${totalMb}MB"
+            } else {
+                "下载 JRE：${doneMb}MB"
+            }
+            onProgress(tip)
+        }
+
+        // 解压
         onProgress("解压 JRE…")
         extractTarXz(tarXz, target)
         tarXz.delete()
@@ -68,30 +73,6 @@ object JreInstaller {
         else -> "jre17-arm64-20210825-release.tar.xz"
     }
 
-    private fun download(url: String, dest: File) {
-        // 优先直连，失败回退镜像
-        val urls = listOf(url, "https://ghfast.top/$url")
-        var lastError: Exception? = null
-        for (u in urls) {
-            try {
-                val request = Request.Builder()
-                    .url(u)
-                    .header("User-Agent", "WuhuiCraftLauncher/0.1.0")
-                    .build()
-                client.newCall(request).execute().use { resp ->
-                    if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
-                    resp.body?.byteStream()?.use { input ->
-                        dest.outputStream().use { output -> input.copyTo(output) }
-                    }
-                }
-                return
-            } catch (e: Exception) {
-                lastError = e
-            }
-        }
-        throw lastError ?: java.io.IOException("下载 JRE 失败")
-    }
-
     private fun extractTarXz(tarXz: File, destDir: File) {
         destDir.mkdirs()
         XZCompressorInputStream(FileInputStream(tarXz)).use { xz ->
@@ -104,7 +85,6 @@ object JreInstaller {
                     } else {
                         out.parentFile?.mkdirs()
                         out.outputStream().use { os -> tar.copyTo(os) }
-                        // bin 目录下的文件需要可执行权限（尤其 java）
                         if (entry.name.contains("bin/")) {
                             out.setExecutable(true, false)
                         }
