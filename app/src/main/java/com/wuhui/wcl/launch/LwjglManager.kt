@@ -29,14 +29,16 @@ object LwjglManager {
         "lwjgl-jemalloc.jar",
     )
 
-    /** ARM 图形 native 库（相对 BASE 的 FCL/src/main/jniLibs/{abi}）。 */
+    /** LWJGL 核心 native 库 + JNA（运行时复制到 natives 目录，供 JVM 加载）。 */
     private val nativeLibs = listOf(
-        "libgl4es_114.so",
-        "libEGL_angle.so",
-        "libGLESv2_angle.so",
-        "libvgpu.so",
-        "libvulkan_freedreno.so",
-        "libunpack200.so",
+        "liblwjgl.so",
+        "liblwjgl_opengl.so",
+        "liblwjgl_stb.so",
+        "liblwjgl_tinyfd.so",
+        "liblwjgl_nanovg.so",
+        "liblwjgl_vma.so",
+        "libfreetype.so",
+        "libshaderc.so",
         "libjnidispatch.so",
     )
 
