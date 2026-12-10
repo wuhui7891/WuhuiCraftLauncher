@@ -51,6 +51,43 @@ object LwjglManager {
         }
     }
 
+    /** 预下载 LWJGL jar 与 native 库到全局缓存（首次启动引导用，assets 优先）。 */
+    fun preload(context: Context, onProgress: (String) -> Unit) {
+        val target = File(context.filesDir, "runtime/lwjgl/$LWJGL_VER").apply { mkdirs() }
+        for (jar in lwjglJars) {
+            val dest = File(target, jar)
+            if (dest.exists() && dest.length() > 0) continue
+            if (!copyFromAsset(context, "runtime/lwjgl/jar/$jar", dest)) {
+                val url = "$BASE/LWJGL/$LWJGL_VER/libs/$LWJGL_VER/$jar"
+                onProgress("下载 $jar")
+                runCatching { DownloadUtil.download(url, dest) }
+            }
+        }
+        val ntarget = File(context.filesDir, "runtime/lwjgl-natives/${abi()}").apply { mkdirs() }
+        for (lib in nativeLibs) {
+            val dest = File(ntarget, lib)
+            if (dest.exists() && dest.length() > 0) continue
+            val fromAsset = if (abi() == "arm64-v8a") {
+                copyFromAsset(context, "runtime/lwjgl/natives-arm64/$lib", dest)
+            } else false
+            if (!fromAsset) {
+                val url = "$BASE/FCL/src/main/jniLibs/${abi()}/$lib"
+                onProgress("下载 $lib")
+                runCatching { DownloadUtil.download(url, dest) }
+            }
+        }
+    }
+
+    private fun copyFromAsset(context: Context, assetName: String, dest: File): Boolean {
+        return runCatching {
+            context.assets.open(assetName).use { input ->
+                dest.parentFile?.mkdirs()
+                dest.outputStream().use { output -> input.copyTo(output) }
+            }
+            dest.length() > 0
+        }.getOrDefault(false)
+    }
+
     /** 下载 LWJGL jar 并覆盖到 maven 路径（替换 x86 版）。 */
     fun installJars(context: Context, libsDir: File, onProgress: (String) -> Unit) {
         val target = File(context.filesDir, "runtime/lwjgl/$LWJGL_VER").apply { mkdirs() }

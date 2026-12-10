@@ -10,7 +10,8 @@ import java.io.FileInputStream
 
 /**
  * JRE 安装器（从零实现）。
- * 下载并解压 PojavLauncher 编译的 ARM JRE（复用运行时基础设施）。
+ * 优先从 APK 内置 assets 解压 ARM JRE（复用运行时基础设施），
+ * 内置缺失时回退网络下载。
  */
 object JreInstaller {
 
@@ -22,32 +23,41 @@ object JreInstaller {
 
     fun isInstalled(context: Context): Boolean = File(targetDir(context), "bin/java").exists()
 
-    /**
-     * 安装 JRE（未安装时）。回调提示进度文本。
-     * 返回 JRE 目录，失败抛异常。
-     */
     fun install(context: Context, onProgress: (String) -> Unit): File {
         val target = targetDir(context)
         if (isInstalled(context)) return target
 
-        val abi = abi()
-        val fileName = jreFileName(abi)
-        val tarXz = File(context.cacheDir, fileName)
+        val tarXz = File(context.cacheDir, "jre17.tar.xz")
 
-        // 下载（多镜像自动回退）
-        onProgress("下载 JRE（$abi，约 38MB）…")
+        // 1. 优先从内置 assets 解压（本地，快）
+        val assetPath = assetPath()
+        if (assetPath != null) {
+            val hasAsset = runCatching {
+                context.assets.open(assetPath).use { }.let { true }
+            }.getOrDefault(false)
+            if (hasAsset) {
+                onProgress("解压内置 JRE…")
+                context.assets.open(assetPath).use { input ->
+                    tarXz.outputStream().use { output -> input.copyTo(output) }
+                }
+                extractTarXz(tarXz, target)
+                tarXz.delete()
+                return target
+            }
+        }
+
+        // 2. 回退网络下载（多镜像）
+        val fileName = jreFileName(abi())
+        onProgress("下载 JRE（${abi()}，约 38MB）…")
         DownloadUtil.download(JRE_BASE + "/" + fileName, tarXz) { done, total ->
             val doneMb = done / (1024 * 1024)
             val tip = if (total > 0) {
-                val totalMb = total / (1024 * 1024)
-                "下载 JRE：${doneMb}MB / ${totalMb}MB"
+                "下载 JRE：${doneMb}MB / ${total / (1024 * 1024)}MB"
             } else {
                 "下载 JRE：${doneMb}MB"
             }
             onProgress(tip)
         }
-
-        // 解压
         onProgress("解压 JRE…")
         extractTarXz(tarXz, target)
         tarXz.delete()
@@ -63,6 +73,12 @@ object JreInstaller {
             abis.contains("x86") -> "x86"
             else -> "arm64-v8a"
         }
+    }
+
+    /** 内置 assets 路径（仅 arm64 内置），其它架构返回 null。 */
+    private fun assetPath(): String? = when (abi()) {
+        "arm64-v8a" -> "runtime/jre/jre17-arm64.tar.xz"
+        else -> null
     }
 
     private fun jreFileName(abi: String): String = when (abi) {

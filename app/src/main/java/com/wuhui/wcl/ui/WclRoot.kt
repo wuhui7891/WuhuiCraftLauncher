@@ -28,12 +28,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -42,6 +48,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.wuhui.wcl.launch.JreInstaller
+import com.wuhui.wcl.launch.LwjglManager
 import com.wuhui.wcl.ui.screen.AccountScreen
 import com.wuhui.wcl.ui.screen.ControlScreen
 import com.wuhui.wcl.ui.screen.DownloadScreen
@@ -49,8 +57,12 @@ import com.wuhui.wcl.ui.screen.HomeScreen
 import com.wuhui.wcl.ui.screen.MultiplayerScreen
 import com.wuhui.wcl.ui.screen.MusicScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
+import com.wuhui.wcl.ui.screen.RuntimeSetupScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
 import com.wuhui.wcl.ui.screen.VersionScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 应用根布局：横屏布局，左侧紧凑侧边栏 + 右侧页面内容。
@@ -74,6 +86,46 @@ private val destinations = listOf(
 
 @Composable
 fun WclRoot() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var runtimeReady by remember { mutableStateOf(false) }
+    var runtimeProgress by remember { mutableStateOf("准备中…") }
+    var runtimeError by remember { mutableStateOf<String?>(null) }
+    var retryTrigger by remember { mutableStateOf(0) }
+    val handler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    fun setupRuntime() {
+        runtimeError = null
+        runtimeProgress = "检查运行环境…"
+        scope.launch(Dispatchers.IO) {
+            try {
+                if (!JreInstaller.isInstalled(context)) {
+                    JreInstaller.install(context) { msg -> handler.post { runtimeProgress = msg } }
+                }
+                LwjglManager.preload(context) { msg -> handler.post { runtimeProgress = msg } }
+                handler.post { runtimeReady = true }
+            } catch (e: Exception) {
+                handler.post {
+                    runtimeError = e.message ?: "初始化失败"
+                    runtimeProgress = "初始化失败"
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(retryTrigger) {
+        setupRuntime()
+    }
+
+    if (!runtimeReady) {
+        RuntimeSetupScreen(
+            progress = runtimeProgress,
+            error = runtimeError,
+            onRetry = { retryTrigger++ },
+        )
+        return
+    }
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
