@@ -114,7 +114,20 @@ fun WclRoot() {
                 .weight(1f)
                 .padding(8.dp),
         ) {
-            composable("home") { HomeScreen(onOpenVersion = { navController.navigate("version") }) }
+            composable("home") {
+                HomeScreen(
+                    onOpenVersion = { navController.navigate("version") },
+                    onNavigate = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
             composable("version") { VersionScreen(onBack = { navController.popBackStack() }) }
             composable("download") { DownloadScreen() }
             composable("news") { NewsScreen() }

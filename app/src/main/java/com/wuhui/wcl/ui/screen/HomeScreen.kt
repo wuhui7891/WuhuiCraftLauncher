@@ -51,7 +51,10 @@ import java.io.IOException
  * 首页：横屏左右分栏。左栏账户 + 版本，右栏启动按钮 + 功能入口。
  */
 @Composable
-fun HomeScreen(onOpenVersion: () -> Unit = {}) {
+fun HomeScreen(
+    onOpenVersion: () -> Unit = {},
+    onNavigate: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -140,7 +143,7 @@ fun HomeScreen(onOpenVersion: () -> Unit = {}) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LaunchButton(onClick = { launchGame() })
-            FeatureGrid()
+            FeatureGrid(onNavigate = onNavigate)
         }
     }
 }
@@ -148,7 +151,7 @@ fun HomeScreen(onOpenVersion: () -> Unit = {}) {
 @Composable
 private fun AccountCard() {
     val context = LocalContext.current
-    val account = remember { AccountRepository.selected(context) }
+    val account = AccountRepository.selected(context)
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -191,6 +194,8 @@ private fun AccountCard() {
 
 @Composable
 private fun VersionCard(onClick: () -> Unit) {
+    val context = LocalContext.current
+    val selected = SettingsRepository.selectedVersion(context)
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -211,11 +216,11 @@ private fun VersionCard(onClick: () -> Unit) {
             )
             Column(modifier = Modifier.padding(start = 16.dp)) {
                 Text(
-                    text = "未选择版本",
+                    text = selected ?: "未选择版本",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = "版本管理即将上线",
+                    text = if (selected != null) "点击更换版本" else "点击选择版本",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -241,23 +246,25 @@ private fun LaunchButton(onClick: () -> Unit) {
 }
 
 private data class Feature(
+    val route: String,
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
 )
 
 private val features = listOf(
-    Feature("音乐", "导入并播放本地音乐", Icons.Outlined.MusicNote),
-    Feature("键位", "自定义与导入键位", Icons.Outlined.Translate),
-    Feature("联机", "陶瓦联机", Icons.Outlined.SportsEsports),
+    Feature("music", "音乐", "导入并播放本地音乐", Icons.Outlined.MusicNote),
+    Feature("control", "键位", "自定义与导入键位", Icons.Outlined.Translate),
+    Feature("multiplayer", "联机", "陶瓦联机", Icons.Outlined.SportsEsports),
 )
 
 @Composable
-private fun FeatureGrid() {
+private fun FeatureGrid(onNavigate: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         features.forEach { feature ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
+                onClick = { onNavigate(feature.route) },
             ) {
                 Row(
                     modifier = Modifier
