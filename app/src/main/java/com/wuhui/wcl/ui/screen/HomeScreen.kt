@@ -23,19 +23,86 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import com.wuhui.wcl.data.AccountRepository
+import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.launch.GameLauncher
+import com.wuhui.wcl.launch.RuntimeManager
+import com.wuhui.wcl.model.parseVersionDetail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * 首页：横屏左右分栏。左栏账户 + 版本，右栏启动按钮 + 功能入口。
  */
 @Composable
 fun HomeScreen(onOpenVersion: () -> Unit = {}) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    fun launchGame() {
+        val account = AccountRepository.selected(context)
+        if (account == null) {
+            Toast.makeText(context, "请先在「账户」页添加账户", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val versionId = SettingsRepository.selectedVersion(context)
+        if (versionId == null) {
+            Toast.makeText(context, "请先在「版本」页选择版本", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val gameDir = SettingsRepository.gameDir(context)
+        val versionJson = File(gameDir, "versions/$versionId/$versionId.json")
+        if (!versionJson.exists()) {
+            Toast.makeText(context, "版本 $versionId 尚未下载，请先下载", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val detail = runCatching { parseVersionDetail(versionJson.readText()) }.getOrNull()
+        if (detail == null) {
+            Toast.makeText(context, "版本信息解析失败", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val java = RuntimeManager.resolveJava(context, detail.javaMajor)
+        if (java == null) {
+            Toast.makeText(context, "Java 运行时(JRE)未安装，暂无法启动游戏", Toast.LENGTH_LONG).show()
+            return
+        }
+        val memoryMb = SettingsRepository.memoryMb(context)
+        val jreBin = java.substringBeforeLast('/')
+        scope.launch(Dispatchers.IO) {
+            try {
+                GameLauncher.launch(
+                    detail = detail,
+                    account = account,
+                    gameDir = gameDir,
+                    memoryMb = memoryMb,
+                    jreBinDir = jreBin,
+                    onLog = { },
+                    onExit = { code ->
+                        scope.launch(Dispatchers.Main) {
+                            Toast.makeText(context, "游戏已退出（$code）", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+            } catch (e: Exception) {
+                scope.launch(Dispatchers.Main) {
+                    Toast.makeText(context, "启动失败：${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -54,7 +121,7 @@ fun HomeScreen(onOpenVersion: () -> Unit = {}) {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            LaunchButton()
+            LaunchButton(onClick = { launchGame() })
             FeatureGrid()
         }
     }
@@ -140,9 +207,9 @@ private fun VersionCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun LaunchButton() {
+private fun LaunchButton(onClick: () -> Unit) {
     Button(
-        onClick = { /* 启动逻辑后续接入 */ },
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp),

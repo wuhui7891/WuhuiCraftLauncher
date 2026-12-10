@@ -14,6 +14,7 @@ object SettingsRepository {
     private const val KEY_THEME = "theme"
     private const val KEY_MEMORY = "memory_mb"
     private const val KEY_GAME_DIR = "game_dir"
+    private const val KEY_SELECTED_VERSION = "selected_version"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -43,5 +44,13 @@ object SettingsRepository {
 
     fun setGameDir(context: Context, path: String) {
         prefs(context).edit().putString(KEY_GAME_DIR, path).apply()
+    }
+
+    /** 当前选中的游戏版本 id。 */
+    fun selectedVersion(context: Context): String? =
+        prefs(context).getString(KEY_SELECTED_VERSION, null)
+
+    fun setSelectedVersion(context: Context, versionId: String) {
+        prefs(context).edit().putString(KEY_SELECTED_VERSION, versionId).apply()
     }
 }

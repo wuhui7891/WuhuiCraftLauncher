@@ -65,6 +65,7 @@ fun VersionScreen(onBack: () -> Unit) {
     var downloading by remember { mutableStateOf<String?>(null) }
     var progressText by remember { mutableStateOf("") }
     var progressFraction by remember { mutableStateOf(0f) }
+    var selectedVersion by remember { mutableStateOf(SettingsRepository.selectedVersion(context)) }
 
     LaunchedEffect(Unit) {
         try {
@@ -182,7 +183,13 @@ fun VersionScreen(onBack: () -> Unit) {
                 items(filtered, key = { it.id }) { v ->
                     VersionItem(
                         version = v,
+                        selected = selectedVersion == v.id,
                         downloading = downloading == v.id,
+                        onClick = {
+                            SettingsRepository.setSelectedVersion(context, v.id)
+                            selectedVersion = v.id
+                            Toast.makeText(context, "已选择 ${v.id}", Toast.LENGTH_SHORT).show()
+                        },
                         onDownload = { download(v) },
                     )
                 }
@@ -194,10 +201,15 @@ fun VersionScreen(onBack: () -> Unit) {
 @Composable
 private fun VersionItem(
     version: VersionInfo,
+    selected: Boolean,
     downloading: Boolean,
+    onClick: () -> Unit,
     onDownload: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -208,9 +220,12 @@ private fun VersionItem(
                 Text(
                     text = version.id,
                     style = MaterialTheme.typography.titleMedium,
+                    color = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "${typeLabel(version.type)} · ${version.releaseTime}",
+                    text = if (selected) "已选择 · ${typeLabel(version.type)}"
+                    else "${typeLabel(version.type)} · ${version.releaseTime}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
