@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * 版本详情（解析 Mojang 版本 JSON）。
- * 只保留下载所需的关键字段。
+ * 保留下载与启动所需的关键字段。
  */
 data class VersionDetail(
     val id: String,
@@ -15,7 +15,9 @@ data class VersionDetail(
     val clientJarUrl: String,
     val clientJarSize: Long,
     val libraries: List<Library>,
-    val arguments: String,
+    val gameArgs: List<String>,
+    val jvmArgs: List<String>,
+    val minecraftArguments: String,
 )
 
 /**
@@ -36,6 +38,7 @@ fun parseVersionDetail(jsonText: String): VersionDetail {
     val json = JSONObject(jsonText)
     val assetIndex = json.optJSONObject("assetIndex") ?: JSONObject()
     val client = json.optJSONObject("downloads")?.optJSONObject("client") ?: JSONObject()
+
     val libraries = mutableListOf<Library>()
     json.optJSONArray("libraries")?.let { arr ->
         for (i in 0 until arr.length()) {
@@ -54,6 +57,15 @@ fun parseVersionDetail(jsonText: String): VersionDetail {
             )
         }
     }
+
+    val arguments = json.optJSONObject("arguments")
+    val gameArgs = arguments?.optJSONArray("game")?.let { arr ->
+        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }
+    } ?: emptyList()
+    val jvmArgs = arguments?.optJSONArray("jvm")?.let { arr ->
+        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }
+    } ?: emptyList()
+
     return VersionDetail(
         id = json.optString("id"),
         mainClass = json.optString("mainClass"),
@@ -63,6 +75,8 @@ fun parseVersionDetail(jsonText: String): VersionDetail {
         clientJarUrl = client.optString("url"),
         clientJarSize = client.optLong("size"),
         libraries = libraries,
-        arguments = json.optJSONObject("arguments")?.toString() ?: "",
+        gameArgs = gameArgs,
+        jvmArgs = jvmArgs,
+        minecraftArguments = json.optString("minecraftArguments"),
     )
 }
