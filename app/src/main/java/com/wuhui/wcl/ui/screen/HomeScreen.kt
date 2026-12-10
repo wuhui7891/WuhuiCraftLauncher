@@ -38,6 +38,7 @@ import com.wuhui.wcl.data.AccountRepository
 import com.wuhui.wcl.data.SettingsRepository
 import com.wuhui.wcl.launch.GameLauncher
 import com.wuhui.wcl.launch.JreInstaller
+import com.wuhui.wcl.launch.LwjglManager
 import com.wuhui.wcl.launch.RuntimeManager
 import com.wuhui.wcl.model.parseVersionDetail
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +90,13 @@ fun HomeScreen(onOpenVersion: () -> Unit = {}) {
                     javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
                         ?: throw IOException("JRE 安装失败")
                 }
+                // 安装 LWJGL ARM 运行时（jar + 图形 native 库）
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "准备图形运行时…", Toast.LENGTH_SHORT).show()
+                }
+                val nativesDir = File(gameDir, "versions/${detail.id}/natives").apply { mkdirs() }
+                LwjglManager.installNatives(context, nativesDir) { }
+
                 val jreBin = javaPath.substringBeforeLast('/')
                 GameLauncher.launch(
                     detail = detail,
