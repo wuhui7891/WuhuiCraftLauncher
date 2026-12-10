@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * 首页：横屏左右分栏。左栏账户 + 版本，右栏启动按钮 + 功能入口。
@@ -79,16 +80,16 @@ fun HomeScreen(onOpenVersion: () -> Unit = {}) {
         scope.launch(Dispatchers.IO) {
             try {
                 // 安装 JRE（如未安装）
-                var java = RuntimeManager.resolveJava(context, detail.javaMajor)
-                if (java == null) {
+                var javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
+                if (javaPath == null) {
                     withContext(Dispatchers.Main) {
                         Toast.makeText(context, "正在安装 Java 运行时…", Toast.LENGTH_LONG).show()
                     }
                     JreInstaller.install(context) { }
-                    java = RuntimeManager.resolveJava(context, detail.javaMajor)
-                        ?: throw java.io.IOException("JRE 安装失败")
+                    javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
+                        ?: throw IOException("JRE 安装失败")
                 }
-                val jreBin = java.substringBeforeLast('/')
+                val jreBin = javaPath.substringBeforeLast('/')
                 GameLauncher.launch(
                     detail = detail,
                     account = account,
