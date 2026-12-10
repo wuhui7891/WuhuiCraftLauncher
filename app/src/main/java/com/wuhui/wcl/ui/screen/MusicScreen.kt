@@ -46,6 +46,8 @@ fun MusicScreen() {
     val context = LocalContext.current
     val musicDir = remember { File(context.filesDir, "music").apply { mkdirs() } }
     var tracks by remember { mutableStateOf(loadTracks(musicDir)) }
+    var playingName by remember { mutableStateOf<String?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
     val player = remember {
         MediaPlayer().apply {
             setOnPreparedListener { mp ->
@@ -64,8 +66,6 @@ fun MusicScreen() {
             }
         }
     }
-    var playingName by remember { mutableStateOf<String?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose { runCatching { player.release() } }
