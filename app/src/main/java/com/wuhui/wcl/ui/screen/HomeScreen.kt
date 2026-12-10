@@ -37,10 +37,12 @@ import android.widget.Toast
 import com.wuhui.wcl.data.AccountRepository
 import com.wuhui.wcl.data.SettingsRepository
 import com.wuhui.wcl.launch.GameLauncher
+import com.wuhui.wcl.launch.JreInstaller
 import com.wuhui.wcl.launch.RuntimeManager
 import com.wuhui.wcl.model.parseVersionDetail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -73,15 +75,20 @@ fun HomeScreen(onOpenVersion: () -> Unit = {}) {
             Toast.makeText(context, "版本信息解析失败", Toast.LENGTH_SHORT).show()
             return
         }
-        val java = RuntimeManager.resolveJava(context, detail.javaMajor)
-        if (java == null) {
-            Toast.makeText(context, "Java 运行时(JRE)未安装，暂无法启动游戏", Toast.LENGTH_LONG).show()
-            return
-        }
         val memoryMb = SettingsRepository.memoryMb(context)
-        val jreBin = java.substringBeforeLast('/')
         scope.launch(Dispatchers.IO) {
             try {
+                // 安装 JRE（如未安装）
+                var java = RuntimeManager.resolveJava(context, detail.javaMajor)
+                if (java == null) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "正在安装 Java 运行时…", Toast.LENGTH_LONG).show()
+                    }
+                    JreInstaller.install(context) { }
+                    java = RuntimeManager.resolveJava(context, detail.javaMajor)
+                        ?: throw java.io.IOException("JRE 安装失败")
+                }
+                val jreBin = java.substringBeforeLast('/')
                 GameLauncher.launch(
                     detail = detail,
                     account = account,
