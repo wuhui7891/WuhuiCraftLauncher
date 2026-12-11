@@ -51,6 +51,8 @@ import androidx.navigation.compose.rememberNavController
 import com.wuhui.wcl.launch.JreInstaller
 import com.wuhui.wcl.launch.LwjglManager
 import com.wuhui.wcl.ui.screen.AccountScreen
+import com.wuhui.wcl.ui.screen.ContentKind
+import com.wuhui.wcl.ui.screen.ContentManagerScreen
 import com.wuhui.wcl.ui.screen.ControlScreen
 import com.wuhui.wcl.ui.screen.DownloadScreen
 import com.wuhui.wcl.ui.screen.HomeScreen
@@ -60,6 +62,7 @@ import com.wuhui.wcl.ui.screen.MusicScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
 import com.wuhui.wcl.ui.screen.RemoteVersionScreen
 import com.wuhui.wcl.ui.screen.RuntimeSetupScreen
+import com.wuhui.wcl.ui.screen.ServerManagerScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
 import com.wuhui.wcl.ui.screen.StoragePermissionScreen
 import com.wuhui.wcl.ui.screen.VersionEditScreen
@@ -223,7 +226,38 @@ fun WclRoot() {
                 val encoded = backStackEntry.arguments?.getString("versionId") ?: ""
                 val id = runCatching { java.net.URLDecoder.decode(encoded, "UTF-8") }
                     .getOrDefault(encoded)
-                VersionEditScreen(versionId = id, onBack = { navController.popBackStack() })
+                VersionEditScreen(
+                    versionId = id,
+                    onBack = { navController.popBackStack() },
+                    onManage = { key ->
+                        val enc = java.net.URLEncoder.encode(id, "UTF-8")
+                        navController.navigate("content_manager/$key/$enc")
+                    },
+                )
+            }
+            composable("content_manager/{kind}/{versionId}") { backStackEntry ->
+                val key = backStackEntry.arguments?.getString("kind") ?: "mod"
+                val encoded = backStackEntry.arguments?.getString("versionId") ?: ""
+                val id = runCatching { java.net.URLDecoder.decode(encoded, "UTF-8") }
+                    .getOrDefault(encoded)
+                when (key) {
+                    "server" -> ServerManagerScreen(
+                        versionId = id,
+                        onBack = { navController.popBackStack() },
+                    )
+                    else -> {
+                        val kind = when (key) {
+                            "resourcepack" -> ContentKind.RESOURCEPACK
+                            "shader" -> ContentKind.SHADER
+                            else -> ContentKind.MOD
+                        }
+                        ContentManagerScreen(
+                            kind = kind,
+                            versionId = id,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+                }
             }
             composable("remote_version") {
                 RemoteVersionScreen(onBack = { navController.popBackStack() })

@@ -39,7 +39,11 @@ import java.io.File
  * 版本设置页（仿 FCL）：改别名、版本隔离、额外启动参数、查看版本 JSON。
  */
 @Composable
-fun VersionEditScreen(versionId: String, onBack: () -> Unit) {
+fun VersionEditScreen(
+    versionId: String,
+    onBack: () -> Unit,
+    onManage: (String) -> Unit,
+) {
     val context = LocalContext.current
     val gameDir = SettingsRepository.gameDir(context)
     val jsonFile = File(gameDir, "versions/$versionId/$versionId.json")
@@ -144,6 +148,25 @@ fun VersionEditScreen(versionId: String, onBack: () -> Unit) {
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("内容管理", style = MaterialTheme.typography.titleMedium)
+                    listOf(
+                        "mod" to "管理模组",
+                        "resourcepack" to "管理材质包",
+                        "shader" to "管理光影",
+                        "server" to "管理服务器",
+                    ).forEach { (key, label) ->
+                        OutlinedButton(
+                            onClick = { onManage(key) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(label)
+                        }
+                    }
                 }
             }
 
