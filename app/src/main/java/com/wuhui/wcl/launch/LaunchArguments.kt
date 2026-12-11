@@ -38,7 +38,8 @@ object LaunchArguments {
             "auth_access_token" to accountToken(account),
             "user_type" to userType(account),
             "version_type" to "release",
-            "natives_directory" to "$versionDir/natives",
+            // 关键：natives 必须在应用私有目录（外部存储 noexec，无法 dlopen）
+            "natives_directory" to nativesDir,
             "launcher_name" to "Wuhui Craft Launcher",
             "launcher_version" to "0.1.0",
             "classpath" to classpath,

@@ -119,6 +119,7 @@ fun HomeScreen(
                 val renderer = SettingsRepository.renderer(context)
                 val nativeLibDir = context.applicationInfo.nativeLibraryDir
                 GameLauncher.launch(
+                    context = context,
                     detail = detail,
                     account = account,
                     gameDir = gameDir,
@@ -158,6 +159,12 @@ fun HomeScreen(
         ) {
             AccountCard()
             VersionCard(onClick = onOpenVersion)
+            OutlinedButton(
+                onClick = onOpenLog,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("查看日志")
+            }
             Spacer(Modifier.weight(1f))
         }
         Column(
@@ -171,11 +178,6 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onOpenLog) {
-                    Text("查看日志")
-                }
             }
             FeatureGrid(onNavigate = onNavigate)
         }
