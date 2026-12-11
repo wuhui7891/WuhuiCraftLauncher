@@ -20,6 +20,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import com.wuhui.wcl.launch.JreInstaller
 import com.wuhui.wcl.launch.LwjglManager
 import com.wuhui.wcl.launch.RuntimeManager
 import com.wuhui.wcl.model.parseVersionDetail
+import com.wuhui.wcl.util.LogHub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,13 +56,17 @@ import java.io.IOException
 fun HomeScreen(
     onOpenVersion: () -> Unit = {},
     onNavigate: (String) -> Unit = {},
+    onOpenLog: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var statusText by remember { mutableStateOf("") }
+    var launching by remember { mutableStateOf(false) }
     val handler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
 
     fun launchGame() {
+        if (launching) return
+        LogHub.clear()
         val account = AccountRepository.selected(context)
         if (account == null) {
             Toast.makeText(context, "请先在「账户」页添加账户", Toast.LENGTH_SHORT).show()
@@ -72,6 +78,7 @@ fun HomeScreen(
             return
         }
         val gameDir = SettingsRepository.gameDir(context)
+        LogHub.log("main", "选中版本=$versionId 游戏目录=$gameDir 账户=${account.name}")
         val versionJson = File(gameDir, "versions/$versionId/$versionId.json")
         if (!versionJson.exists()) {
             Toast.makeText(context, "版本 $versionId 尚未下载，请先下载", Toast.LENGTH_SHORT).show()
@@ -83,26 +90,27 @@ fun HomeScreen(
             return
         }
         val memoryMb = SettingsRepository.memoryMb(context)
+        launching = true
         scope.launch(Dispatchers.IO) {
             try {
                 // 安装 JRE（如未安装）
                 var javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
                 if (javaPath == null) {
-                    handler.post { statusText = "正在下载 Java 运行时…" }
+                    handler.post { statusText = "正在准备 Java 运行时…" }
                     JreInstaller.install(context) { msg ->
                         handler.post { statusText = msg }
                     }
                     javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
                         ?: throw IOException("JRE 安装失败")
                 }
-                // 安装 LWJGL ARM 运行时（jar + 图形 native 库）
+                // 安装 LWJGL ARM 运行时（jar 到 libraries，native 到私有目录）
                 handler.post { statusText = "准备图形运行时…" }
                 val librariesDir = File(gameDir, "libraries")
                 LwjglManager.installJars(context, librariesDir) { msg ->
                     handler.post { statusText = msg }
                 }
-                val nativesDir = File(gameDir, "versions/${detail.id}/natives").apply { mkdirs() }
-                LwjglManager.installNatives(context, nativesDir) { msg ->
+                val nativesDir = LwjglManager.nativesDir(context)
+                LwjglManager.preload(context) { msg ->
                     handler.post { statusText = msg }
                 }
 
@@ -122,15 +130,17 @@ fun HomeScreen(
                     onLog = { },
                     onExit = { code ->
                         handler.post {
+                            launching = false
                             statusText = "游戏已退出（$code）"
                             Toast.makeText(context, "游戏已退出（$code）", Toast.LENGTH_SHORT).show()
                         }
                     },
                 )
             } catch (e: Exception) {
+                LogHub.log("launch", "启动异常: ${e.javaClass.simpleName}: ${e.message}")
                 handler.post {
-                    statusText = "启动失败：${e.message}"
-                    Toast.makeText(context, "启动失败：${e.message}", Toast.LENGTH_LONG).show()
+                    launching = false
+                    statusText = "启动失败：${e.message}（点「查看日志」看详情）"
                 }
             }
         }
@@ -161,6 +171,11 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onOpenLog) {
+                    Text("查看日志")
+                }
             }
             FeatureGrid(onNavigate = onNavigate)
         }

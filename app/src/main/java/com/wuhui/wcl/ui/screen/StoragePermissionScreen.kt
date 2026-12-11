@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,12 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * 存储权限引导页：引导用户授予「所有文件访问权限」。
+ * 存储权限引导页：申请读写权限，必要时引导「所有文件访问权限」。
  */
 @Composable
 fun StoragePermissionScreen(
     onGrant: () -> Unit,
     onCheck: () -> Unit,
+    onAllFiles: () -> Unit,
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -49,14 +51,18 @@ fun StoragePermissionScreen(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "启动器需要访问游戏目录（版本、模组、存档），请授予「所有文件访问权限」",
+                text = "启动器需要读写游戏目录（版本、模组、存档），请授予存储权限",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 32.dp),
             )
             Spacer(Modifier.height(20.dp))
             Button(onClick = onGrant) {
-                Text("去授权")
+                Text("申请权限")
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onAllFiles) {
+                Text("打开「所有文件访问」设置")
             }
             TextButton(onClick = onCheck) {
                 Text("已授权，重新检查")

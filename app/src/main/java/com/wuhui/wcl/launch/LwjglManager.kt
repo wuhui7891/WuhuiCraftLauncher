@@ -3,6 +3,7 @@ package com.wuhui.wcl.launch
 import android.content.Context
 import android.os.Build
 import com.wuhui.wcl.net.DownloadUtil
+import com.wuhui.wcl.util.LogHub
 import java.io.File
 
 /**
@@ -53,6 +54,10 @@ object LwjglManager {
         }
     }
 
+    /** native 库目录（应用私有目录，外部存储是 noexec 无法 dlopen）。 */
+    fun nativesDir(context: Context): File =
+        File(context.filesDir, "runtime/lwjgl-natives/${abi()}").apply { mkdirs() }
+
     /** 预下载 LWJGL jar 与 native 库到全局缓存（首次启动引导用，assets 优先）。 */
     fun preload(context: Context, onProgress: (String) -> Unit) {
         val target = File(context.filesDir, "runtime/lwjgl/$LWJGL_VER").apply { mkdirs() }
@@ -65,7 +70,7 @@ object LwjglManager {
                 runCatching { DownloadUtil.download(url, dest) }
             }
         }
-        val ntarget = File(context.filesDir, "runtime/lwjgl-natives/${abi()}").apply { mkdirs() }
+        val ntarget = nativesDir(context)
         for (lib in nativeLibs) {
             val dest = File(ntarget, lib)
             if (dest.exists() && dest.length() > 0) continue
@@ -78,6 +83,9 @@ object LwjglManager {
                 runCatching { DownloadUtil.download(url, dest) }
             }
         }
+        // 私有目录内 .so 补可执行位，保证 dlopen 成功
+        ntarget.listFiles()?.forEach { if (it.isFile && !it.canExecute()) it.setExecutable(true, false) }
+        LogHub.log("lwjgl", "native 目录 ${ntarget.absolutePath} 文件数=${ntarget.listFiles()?.size ?: 0}")
     }
 
     private fun copyFromAsset(context: Context, assetName: String, dest: File): Boolean {

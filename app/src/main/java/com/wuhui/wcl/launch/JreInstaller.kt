@@ -3,6 +3,7 @@ package com.wuhui.wcl.launch
 import android.content.Context
 import android.os.Build
 import com.wuhui.wcl.net.DownloadUtil
+import com.wuhui.wcl.util.LogHub
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import java.io.File
@@ -21,20 +22,28 @@ object JreInstaller {
     /** 目标 JRE 目录（files/runtime/jre17）。 */
     fun targetDir(context: Context): File = File(context.filesDir, "runtime/jre17")
 
-    fun isInstalled(context: Context): Boolean = File(targetDir(context), "bin/java").exists()
+    fun isInstalled(context: Context): Boolean {
+        val java = File(targetDir(context), "bin/java")
+        return java.exists() && java.length() > 0
+    }
 
     fun install(context: Context, onProgress: (String) -> Unit): File {
         val target = targetDir(context)
-        if (isInstalled(context)) return target
+        if (isInstalled(context)) {
+            ensureExecutable(target)
+            return target
+        }
 
+        LogHub.log("jre", "开始安装 JRE 到 ${target.absolutePath}")
         val tarXz = File(context.cacheDir, "jre17.tar.xz")
 
         // 1. 优先从内置 assets 解压（本地，快）
         val assetPath = assetPath()
         if (assetPath != null) {
             val hasAsset = runCatching {
-                context.assets.open(assetPath).use { }.let { true }
+                context.assets.open(assetPath).use { true }
             }.getOrDefault(false)
+            LogHub.log("jre", "内置资源 $assetPath 可用=$hasAsset")
             if (hasAsset) {
                 onProgress("解压内置 JRE…")
                 context.assets.open(assetPath).use { input ->
@@ -42,6 +51,8 @@ object JreInstaller {
                 }
                 extractTarXz(tarXz, target)
                 tarXz.delete()
+                ensureExecutable(target)
+                LogHub.log("jre", "内置 JRE 解压完成，java 存在=${File(target, "bin/java").exists()}")
                 return target
             }
         }
@@ -49,6 +60,7 @@ object JreInstaller {
         // 2. 回退网络下载（多镜像）
         val fileName = jreFileName(abi())
         onProgress("下载 JRE（${abi()}，约 38MB）…")
+        LogHub.log("jre", "内置缺失，回退下载 $fileName")
         DownloadUtil.download(JRE_BASE + "/" + fileName, tarXz) { done, total ->
             val doneMb = done / (1024 * 1024)
             val tip = if (total > 0) {
@@ -61,7 +73,25 @@ object JreInstaller {
         onProgress("解压 JRE…")
         extractTarXz(tarXz, target)
         tarXz.delete()
+        ensureExecutable(target)
+        LogHub.log("jre", "网络 JRE 解压完成，java 存在=${File(target, "bin/java").exists()}")
         return target
+    }
+
+    /** 给 bin 下所有文件与 lib 下 .so 补可执行位（解压与存储不保留权限）。 */
+    private fun ensureExecutable(jreDir: File) {
+        val bin = File(jreDir, "bin")
+        bin.listFiles()?.forEach { f ->
+            if (f.isFile && !f.canExecute()) f.setExecutable(true, false)
+        }
+        val lib = File(jreDir, "lib")
+        lib.walkTopDown().forEach { f ->
+            if (f.isFile && f.name.endsWith(".so") && !f.canExecute()) {
+                f.setExecutable(true, false)
+            }
+        }
+        val java = File(bin, "java")
+        LogHub.log("jre", "java 可执行=${java.canExecute()} 大小=${java.length()}")
     }
 
     private fun abi(): String {

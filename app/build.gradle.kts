@@ -11,7 +11,9 @@ android {
     defaultConfig {
         applicationId = "com.wuhui.wcl"
         minSdk = 26
-        targetSdk = 35
+        // targetSdk 28：Android 10+ 的 SELinux 只允许 targetSdk<=28 的应用
+        // 在私有目录执行二进制（JRE 的 java），这是 Termux/PojavLauncher 的通行做法
+        targetSdk = 28
         versionCode = 1
         versionName = "0.1.0"
     }

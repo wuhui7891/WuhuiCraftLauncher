@@ -54,6 +54,7 @@ import com.wuhui.wcl.ui.screen.AccountScreen
 import com.wuhui.wcl.ui.screen.ControlScreen
 import com.wuhui.wcl.ui.screen.DownloadScreen
 import com.wuhui.wcl.ui.screen.HomeScreen
+import com.wuhui.wcl.ui.screen.LogScreen
 import com.wuhui.wcl.ui.screen.MultiplayerScreen
 import com.wuhui.wcl.ui.screen.MusicScreen
 import com.wuhui.wcl.ui.screen.NewsScreen
@@ -92,12 +93,25 @@ fun WclRoot() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // 1. 存储权限检查
+    // 1. 存储权限检查（runtime 权限 + 实测可写）
     var storageGranted by remember { mutableStateOf(StoragePermission.isGranted(context)) }
+    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        storageGranted = StoragePermission.isGranted(context)
+    }
     if (!storageGranted) {
         StoragePermissionScreen(
-            onGrant = { StoragePermission.openSettings(context) },
+            onGrant = {
+                // 先申请运行时权限；仍不行则引导去「所有文件访问」设置
+                if (!StoragePermission.hasRuntimePermission(context)) {
+                    permissionLauncher.launch(StoragePermission.requiredPermissions)
+                } else {
+                    StoragePermission.openAllFilesSettings(context)
+                }
+            },
             onCheck = { storageGranted = StoragePermission.isGranted(context) },
+            onAllFiles = { StoragePermission.openAllFilesSettings(context) },
         )
         return
     }
@@ -192,6 +206,7 @@ fun WclRoot() {
                             restoreState = true
                         }
                     },
+                    onOpenLog = { navController.navigate("log") },
                 )
             }
             composable("version") {
@@ -203,6 +218,7 @@ fun WclRoot() {
             composable("remote_version") {
                 RemoteVersionScreen(onBack = { navController.popBackStack() })
             }
+            composable("log") { LogScreen(onBack = { navController.popBackStack() }) }
             composable("download") {
                 DownloadScreen(onOpenVersion = { navController.navigate("version") })
             }
