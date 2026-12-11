@@ -60,7 +60,9 @@ import com.wuhui.wcl.ui.screen.NewsScreen
 import com.wuhui.wcl.ui.screen.RemoteVersionScreen
 import com.wuhui.wcl.ui.screen.RuntimeSetupScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
+import com.wuhui.wcl.ui.screen.StoragePermissionScreen
 import com.wuhui.wcl.ui.screen.VersionScreen
+import com.wuhui.wcl.util.StoragePermission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,6 +91,17 @@ private val destinations = listOf(
 fun WclRoot() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // 1. 存储权限检查
+    var storageGranted by remember { mutableStateOf(StoragePermission.isGranted(context)) }
+    if (!storageGranted) {
+        StoragePermissionScreen(
+            onGrant = { StoragePermission.openSettings(context) },
+            onCheck = { storageGranted = StoragePermission.isGranted(context) },
+        )
+        return
+    }
+
     var runtimeReady by remember { mutableStateOf(false) }
     var runtimeProgress by remember { mutableStateOf("准备中…") }
     var runtimeError by remember { mutableStateOf<String?>(null) }

@@ -1,6 +1,7 @@
 package com.wuhui.wcl.data
 
 import android.content.Context
+import android.os.Environment
 import com.wuhui.wcl.launch.Renderer
 
 /**
@@ -39,10 +40,11 @@ object SettingsRepository {
         prefs(context).edit().putInt(KEY_MEMORY, mb).apply()
     }
 
-    /** 游戏数据目录，默认 app 私有目录下的 .minecraft。 */
+    /** 游戏数据目录，默认外部存储 games/.minecraft（文件管理器可见）。 */
     fun gameDir(context: Context): String {
         val custom = prefs(context).getString(KEY_GAME_DIR, null)
-        return custom ?: context.filesDir.resolve(".minecraft").absolutePath
+        return custom ?: Environment.getExternalStorageDirectory()
+            .absolutePath + "/games/.minecraft"
     }
 
     fun setGameDir(context: Context, path: String) {

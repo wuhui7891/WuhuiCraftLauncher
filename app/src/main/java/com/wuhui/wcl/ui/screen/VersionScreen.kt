@@ -49,7 +49,10 @@ fun VersionScreen(onBack: () -> Unit, onInstallNew: () -> Unit) {
     fun installedVersions(): List<String> {
         val dir = File(gameDir, "versions")
         return dir.listFiles()
-            ?.filter { it.isDirectory && File(it, "${it.name}.jar").exists() }
+            ?.filter { it.isDirectory }
+            ?.filter {
+                File(it, "${it.name}.jar").exists() || File(it, "${it.name}.json").exists()
+            }
             ?.map { it.name }
             ?.sorted()
             ?: emptyList()
