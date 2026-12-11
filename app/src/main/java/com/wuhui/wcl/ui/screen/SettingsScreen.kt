@@ -17,11 +17,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +33,8 @@ import com.wuhui.wcl.data.SettingsRepository
 import com.wuhui.wcl.launch.Renderer
 import com.wuhui.wcl.net.Mirror
 import com.wuhui.wcl.ui.theme.AppState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -193,6 +197,87 @@ fun SettingsScreen() {
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        // Java 运行时
+        SettingCard(title = "Java 版本") {
+            Column {
+                var javaMajor by remember { mutableStateOf(SettingsRepository.javaMajor(context)) }
+                var installing by remember { mutableStateOf(0) }
+                var installMsg by remember { mutableStateOf("") }
+                val scope = rememberCoroutineScope()
+                val handler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = javaMajor == 0,
+                        onClick = {
+                            javaMajor = 0
+                            SettingsRepository.setJavaMajor(context, 0)
+                        },
+                        label = { Text("自动") },
+                    )
+                    listOf(25, 21, 17, 8).forEach { major ->
+                        FilterChip(
+                            selected = javaMajor == major,
+                            onClick = {
+                                javaMajor = major
+                                SettingsRepository.setJavaMajor(context, major)
+                            },
+                            label = { Text("Java $major") },
+                        )
+                    }
+                }
+                Text(
+                    text = "自动：按版本的 javaVersion 选（推荐）。也可手动指定，" +
+                        "首次使用会自动解压内置运行时（约 20-40MB）",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (installing != 0) {
+                    Text(
+                        text = installMsg,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val majors = com.wuhui.wcl.launch.RuntimeManager.installedMajors(context)
+                    Text(
+                        text = if (majors.isEmpty()) "尚未安装任何 Java 运行时（首次启动自动安装）"
+                        else "已安装：" + majors.joinToString(" / ") { "Java $it" },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                listOf(25, 21, 17, 8).forEach { major ->
+                    val installed = com.wuhui.wcl.launch.RuntimeManager.isJreInstalled(context, major)
+                    if (!installed) {
+                        TextButton(onClick = {
+                            installing = major
+                            scope.launch(Dispatchers.IO) {
+                                runCatching {
+                                    com.wuhui.wcl.launch.JreInstaller.install(context, major) { msg ->
+                                        handler.post { installMsg = msg }
+                                    }
+                                }.onSuccess {
+                                    handler.post {
+                                        installMsg = "Java $major 安装完成"
+                                        installing = 0
+                                    }
+                                }.onFailure { e ->
+                                    handler.post {
+                                        installMsg = "Java $major 安装失败：${e.message}"
+                                        installing = 0
+                                    }
+                                }
+                            }
+                        }) {
+                            Text("安装 Java $major")
+                        }
+                    }
+                }
             }
         }
 

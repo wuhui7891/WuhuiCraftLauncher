@@ -1,26 +1,28 @@
 # Wuhui Craft Launcher
 
-一个从零原创的 Android 版 Minecraft: Java Edition 启动器。
+Android 版 Minecraft: Java Edition 启动器。UI 为 Material 3 黑白灰风格，强制横屏 + 左侧导航。
 
-- 🎨 UI：Google **Material 3** 风格，黑白配色，强制横屏 + 左侧导航
-- 🧩 启动器本体代码**全部从零原创**，不 fork、不复制任何现有启动器
-- 🏃 底层仅复用 JRE + LWJGL 运行时（运行时基础设施）
+- 🎨 **UI**：Jetpack Compose · Material 3，横屏、左侧紧凑侧边栏
+- 🧩 **启动器本体**：自行编写（非 fork），启动流程参考了 FCL / PojavLauncher 的公开实现思路
+- 🏃 **运行时**：内置 ARM JRE 8 / 17 / 21 / 25 + ARM LWJGL 图形栈
 
 ---
 
-## ✨ 功能特性
+## ✨ 功能
 
 | 模块 | 说明 |
 |------|------|
-| 🏠 主界面 | 横屏左右分栏，左侧侧边导航，Material 3 主题（跟随系统/浅色/深色） |
-| 👤 账户 | 离线登录 + 外置登录（authlib-injector / Yggdrasil），账户本地管理 |
-| 📥 下载中心 | 搜索并下载 Modrinth 模组 / 资源包 / 整合包 / 光影 |
-| 📰 资讯 | Minecraft 官方新闻（Mojang 资讯源，含配图） |
-| 🎮 键位 | FCL 键位文件导入（按钮/方向键/按键映射） |
-| 🎵 音乐库 | 导入本地音频并播放 |
-| 🌐 陶瓦联机 | EasyTier 组网跨网络联机（创建房间 / 邀请码加入） |
-| ⚙️ 设置 | 主题、内存分配、自定义游戏目录等 |
-| 🚀 启动引擎 | 版本下载、启动参数拼接、JVM 启动、JRE/LWJGL 运行时 |
+| 🏠 主页 | 横屏双栏，账户卡 / 版本卡 / 启动 / 功能入口 |
+| 👤 账户 | 离线登录 + 外置登录（Yggdrasil / authlib-injector），**不含微软登录** |
+| 📥 下载 | 游戏版本列表（BMCLAPI 镜像 / 官方源可切换）、Modrinth 模组/资源包/整合包/光影 |
+| 📰 资讯 | Mojang 官方新闻，含配图 |
+| 🎮 键位 | 兼容 FCL 键位文件（`viewGroups` / 千分比坐标），可导入 |
+| 🎵 音乐 | 本地音频导入、播放，游戏内可调 |
+| 🌐 陶瓦联机 | EasyTier 组网 + VpnService，创建房间 / 邀请码加入 |
+| 📦 版本管理 | 已安装版本列表、安装新版本、**版本修改**（别名 / 隔离 / 启动参数 / JSON 查看） |
+| 🧱 内容管理 | 模组 / 材质包 / 光影 / 服务器：自动扫描并解析元数据（名称、版本、加载器、作者、描述） |
+| ⚙️ 设置 | 主题、内存、游戏目录、下载源、渲染器、**Java 版本切换** |
+| 📜 日志 | 应用内启动日志，启动全流程可查 |
 
 ---
 
@@ -28,54 +30,48 @@
 
 - **语言 / UI**：Kotlin · Jetpack Compose · Material 3
 - **网络**：OkHttp
-- **下载**：BMCLAPI 镜像（版本 / 资源 / 依赖库）
-- **联机**：EasyTier（组网）+ Android VpnService
-- **运行时**：ARM JRE（PojavLauncher 编译的 OpenJDK）+ ARM LWJGL 图形栈（gl4es / ANGLE / vgpu）
+- **下载源**：BMCLAPI 镜像 / Mojang 官方
+- **联机**：EasyTier + Android VpnService
+- **运行时**：ARM OpenJDK（8/17/21/25）· ARM LWJGL（MobileGlues / NG-GL4ES / GL4ES / VGPU / Zink）
 
 ---
 
-## 📦 下载
+## 📥 下载
 
-最新构建 APK：
+最新构建 APK：👉 [Releases](https://github.com/wuhui7891/WuhuiCraftLauncher/releases)
 
-👉 [Releases 页面](https://github.com/wuhui7891/WuhuiCraftLauncher/releases)
-
-> 每次 push 到 master 都会通过 GitHub Actions 自动构建并发布。
+> 每次 push 到 master 自动构建发布。
 
 ---
 
-## 🔧 本地构建
+## 🔧 构建
 
 ```bash
 git clone https://github.com/wuhui7891/WuhuiCraftLauncher.git
 cd WuhuiCraftLauncher
-# 用 Android Studio 打开，或：
 gradle :app:assembleDebug
 ```
 
-要求：JDK 17、Android SDK（compileSdk 35）。
+要求：JDK 17、Android SDK。
 
 ---
 
-## 📝 关于「从零原创」
+## 📝 关于代码来源
 
-本项目**启动器本体代码**全部从零编写，不 fork、不复制 FCL / PojavLauncher / HMCL 等任何现有启动器的代码，包括：
+**启动器应用层代码为自行编写**（Kotlin / Compose，非 fork 现有启动器），包括 UI、账户认证、下载器、键位解析、参数拼接、日志、内容管理等。
 
-- UI 与导航
-- 登录认证（Yggdrasil 协议客户端）
-- 版本 / 资源 / 模组下载器
-- 键位解析器
-- 启动参数拼接器
-- JVM 启动器
-- 联机 VpnService 集成
+启动逻辑（JVM 参数、`LD_LIBRARY_PATH`、渲染器切换方式）**参考了 FCL（FoldCraftLauncher）与 PojavLauncher 的公开实现**，属于对同类开源项目的学习与借鉴，特此说明。
 
-底层仅复用两类**运行时基础设施**（类比「跑游戏要先装 Java」，不属于启动器代码）：
+**复用的运行时基础设施**（不属于启动器业务代码，类比「玩游戏要先装 Java」）：
 
-1. **ARM JRE** — PojavLauncher 编译的 OpenJDK for Android
-2. **ARM LWJGL 图形栈** — gl4es / ANGLE / vgpu 等原生库
+1. **ARM JRE 8 / 17 / 21 / 25** — PojavLauncher 生态编译的 Android OpenJDK
+2. **ARM LWJGL 图形栈** — MobileGlues / gl4es / ANGLE / vgpu / Zink 等原生库
+3. **EasyTier / Terracotta 联机库** — 组网与联机
+
+这些二进制均遵循其各自的开源许可。
 
 ---
 
 ## ⚠️ 免责声明
 
-本项目仅供学习与交流使用。请通过官方渠道购买正版 Minecraft，本启动器不提供任何游戏资源。
+本项目仅供学习与交流。请通过官方渠道购买正版 Minecraft，本启动器不提供任何游戏资源，与 Mojang / Microsoft 无关。

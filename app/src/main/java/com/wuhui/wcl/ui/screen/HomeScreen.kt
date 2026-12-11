@@ -101,15 +101,18 @@ fun HomeScreen(
         launching = true
         scope.launch(Dispatchers.IO) {
             try {
-                // 安装 JRE（如未安装）
-                var javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
+                // 决定 Java 版本：手动指定优先，否则按版本 JSON 的 javaVersion
+                val requestedMajor = SettingsRepository.javaMajor(context)
+                val javaMajor = if (requestedMajor > 0) requestedMajor else detail.javaMajor
+                LogHub.log("launch", "需要 Java $javaMajor（版本要求 ${detail.javaMajor}，设置 $requestedMajor）")
+                var javaPath = RuntimeManager.resolveJava(context, javaMajor)
                 if (javaPath == null) {
-                    handler.post { statusText = "正在准备 Java 运行时…" }
-                    JreInstaller.install(context) { msg ->
+                    handler.post { statusText = "正在准备 Java $javaMajor 运行时…" }
+                    JreInstaller.install(context, javaMajor) { msg ->
                         handler.post { statusText = msg }
                     }
-                    javaPath = RuntimeManager.resolveJava(context, detail.javaMajor)
-                        ?: throw IOException("JRE 安装失败")
+                    javaPath = RuntimeManager.resolveJava(context, javaMajor)
+                        ?: throw IOException("Java $javaMajor 运行时安装失败")
                 }
                 // 安装 LWJGL ARM 运行时（jar 到 libraries，native 到私有目录）
                 handler.post { statusText = "准备图形运行时…" }

@@ -19,6 +19,7 @@ object SettingsRepository {
     private const val KEY_SELECTED_VERSION = "selected_version"
     private const val KEY_DOWNLOAD_SOURCE = "download_source"
     private const val KEY_RENDERER = "renderer"
+    private const val KEY_JAVA_MAJOR = "java_major"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -73,5 +74,14 @@ object SettingsRepository {
 
     fun setRenderer(context: Context, renderer: Renderer) {
         prefs(context).edit().putString(KEY_RENDERER, renderer.name).apply()
+    }
+
+    /**
+     * 手动指定的 Java 大版本；0 表示「自动」（按版本 JSON 的 javaVersion 决定）。
+     */
+    fun javaMajor(context: Context): Int = prefs(context).getInt(KEY_JAVA_MAJOR, 0)
+
+    fun setJavaMajor(context: Context, major: Int) {
+        prefs(context).edit().putInt(KEY_JAVA_MAJOR, major).apply()
     }
 }

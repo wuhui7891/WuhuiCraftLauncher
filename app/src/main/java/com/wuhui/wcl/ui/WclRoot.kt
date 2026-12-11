@@ -131,9 +131,7 @@ fun WclRoot() {
         runtimeProgress = "检查运行环境…"
         scope.launch(Dispatchers.IO) {
             try {
-                if (!JreInstaller.isInstalled(context)) {
-                    JreInstaller.install(context) { msg -> handler.post { runtimeProgress = msg } }
-                }
+                // JRE 改为按需安装（不同版本要不同 Java 大版本），启动时再装
                 LwjglManager.preload(context) { msg -> handler.post { runtimeProgress = msg } }
                 handler.post { runtimeReady = true }
             } catch (e: Exception) {
