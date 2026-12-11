@@ -160,18 +160,25 @@ object ContentScanner {
     private fun parseMcmod(zip: ZipFile, base: ContentInfo): ContentInfo {
         val text = zip.getInputStream(zip.getEntry("mcmod.info")!!)
             .bufferedReader().use { it.readText() }
-        val first = text.trim().let {
-            val start = it.indexOf('[')
-            if (start < 0) return base.copy(loader = "Forge")
-            org.json.JSONArray(it.substring(start))
-        }.optJSONObject(0) ?: return base.copy(loader = "Forge")
+        val start = text.indexOf('[')
+        if (start < 0) return base.copy(loader = "Forge")
+        val first = org.json.JSONArray(text.substring(start)).optJSONObject(0)
+            ?: return base.copy(loader = "Forge")
+
+        // authorList 可能是字符串或数组
+        val authors = when (val raw = first.opt("authorList")) {
+            is String -> raw
+            is org.json.JSONArray -> (0 until raw.length())
+                .mapNotNull { raw.optString(it).takeIf { s -> s.isNotBlank() } }
+                .joinToString(", ")
+            else -> ""
+        }
+
         return base.copy(
             displayName = first.optString("name").ifBlank { base.displayName },
             version = first.optString("version"),
             description = first.optString("description"),
-            authors = first.optString("authorList").ifBlank {
-                first.optJSONArray("authorList")?.joinToString(", ") ?: ""
-            },
+            authors = authors,
             loader = "Forge",
         )
     }
