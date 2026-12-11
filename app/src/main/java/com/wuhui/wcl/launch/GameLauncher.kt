@@ -25,6 +25,8 @@ object GameLauncher {
         renderer: Renderer,
         nativesDir: String,
         nativeLibDir: String,
+        extraJvmArgs: List<String> = emptyList(),
+        extraGameArgs: List<String> = emptyList(),
         onLog: (String) -> Unit,
         onExit: (Int) -> Unit,
     ) {
@@ -50,6 +52,8 @@ object GameLauncher {
             renderer = renderer,
             nativesDir = nativesDir,
             nativeLibDir = nativeLibDir,
+            extraJvmArgs = extraJvmArgs,
+            extraGameArgs = extraGameArgs,
         )
 
         val cmd = mutableListOf<String>()

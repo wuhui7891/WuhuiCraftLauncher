@@ -24,6 +24,8 @@ object LaunchArguments {
         renderer: Renderer,
         nativesDir: String,
         nativeLibDir: String,
+        extraJvmArgs: List<String> = emptyList(),
+        extraGameArgs: List<String> = emptyList(),
     ): LaunchCommand {
         val versionDir = "$gameDir/versions/${detail.id}"
         val classpath = buildClasspath(detail, gameDir)
@@ -48,8 +50,8 @@ object LaunchArguments {
         )
 
         return LaunchCommand(
-            jvmArgs = renderJvm(detail, vars, memoryMb, renderer, nativesDir, nativeLibDir),
-            gameArgs = renderGame(detail, vars),
+            jvmArgs = renderJvm(detail, vars, memoryMb, renderer, nativesDir, nativeLibDir) + extraJvmArgs,
+            gameArgs = renderGame(detail, vars) + extraGameArgs,
             mainClass = detail.mainClass,
             classpath = classpath,
         )

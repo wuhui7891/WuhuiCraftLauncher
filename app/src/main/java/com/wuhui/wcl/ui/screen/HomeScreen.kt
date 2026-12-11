@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.wuhui.wcl.data.AccountRepository
 import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.data.VersionConfigRepository
 import com.wuhui.wcl.launch.GameLauncher
 import com.wuhui.wcl.launch.JreInstaller
 import com.wuhui.wcl.launch.LwjglManager
@@ -79,6 +80,13 @@ fun HomeScreen(
         }
         val gameDir = SettingsRepository.gameDir(context)
         LogHub.log("main", "选中版本=$versionId 游戏目录=$gameDir 账户=${account.name}")
+        // 读取该版本的自定义启动参数
+        val extraJvm = VersionConfigRepository.splitArgs(
+            VersionConfigRepository.extraJvmArgs(context, versionId)
+        )
+        val extraGame = VersionConfigRepository.splitArgs(
+            VersionConfigRepository.extraGameArgs(context, versionId)
+        )
         val versionJson = File(gameDir, "versions/$versionId/$versionId.json")
         if (!versionJson.exists()) {
             Toast.makeText(context, "版本 $versionId 尚未下载，请先下载", Toast.LENGTH_SHORT).show()
@@ -128,6 +136,8 @@ fun HomeScreen(
                     renderer = renderer,
                     nativesDir = nativesDir.absolutePath,
                     nativeLibDir = nativeLibDir,
+                    extraJvmArgs = extraJvm,
+                    extraGameArgs = extraGame,
                     onLog = { },
                     onExit = { code ->
                         handler.post {
@@ -232,6 +242,9 @@ private fun AccountCard() {
 private fun VersionCard(onClick: () -> Unit) {
     val context = LocalContext.current
     val selected = SettingsRepository.selectedVersion(context)
+    val displayName = selected?.let { id ->
+        VersionConfigRepository.alias(context, id).takeIf { it.isNotBlank() } ?: id
+    } ?: "未选择版本"
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -252,7 +265,7 @@ private fun VersionCard(onClick: () -> Unit) {
             )
             Column(modifier = Modifier.padding(start = 16.dp)) {
                 Text(
-                    text = selected ?: "未选择版本",
+                    text = displayName,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(

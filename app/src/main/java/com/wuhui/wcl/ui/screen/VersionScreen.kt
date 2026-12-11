@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -35,13 +36,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.wuhui.wcl.data.SettingsRepository
+import com.wuhui.wcl.data.VersionConfigRepository
 import java.io.File
 
 /**
  * 版本管理主页：展示「已安装的版本」，顶部可进入「安装新版本」。
  */
 @Composable
-fun VersionScreen(onBack: () -> Unit, onInstallNew: () -> Unit) {
+fun VersionScreen(
+    onBack: () -> Unit,
+    onInstallNew: () -> Unit,
+    onEditVersion: (String) -> Unit,
+) {
     val context = LocalContext.current
     val gameDir = SettingsRepository.gameDir(context)
     var selectedVersion by remember { mutableStateOf(SettingsRepository.selectedVersion(context)) }
@@ -118,6 +124,7 @@ fun VersionScreen(onBack: () -> Unit, onInstallNew: () -> Unit) {
                             selectedVersion = id
                             Toast.makeText(context, "已选择 $id", Toast.LENGTH_SHORT).show()
                         },
+                        onEdit = { onEditVersion(id) },
                         onDelete = {
                             File(gameDir, "versions/$id").deleteRecursively()
                             if (selectedVersion == id) selectedVersion = null
@@ -136,8 +143,10 @@ private fun InstalledVersionItem(
     id: String,
     selected: Boolean,
     onClick: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val context = LocalContext.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -157,7 +166,8 @@ private fun InstalledVersionItem(
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = id,
+                text = runCatching { VersionConfigRepository.alias(context, id) }.getOrDefault("")
+                    .takeIf { it.isNotBlank() }?.let { "$it  ($id)" } ?: id,
                 style = MaterialTheme.typography.titleMedium,
                 color = if (selected) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurface,
@@ -165,6 +175,13 @@ private fun InstalledVersionItem(
                     .weight(1f)
                     .padding(horizontal = 10.dp),
             )
+            IconButton(onClick = onEdit) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = "修改版本",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,

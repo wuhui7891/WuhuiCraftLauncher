@@ -62,6 +62,7 @@ import com.wuhui.wcl.ui.screen.RemoteVersionScreen
 import com.wuhui.wcl.ui.screen.RuntimeSetupScreen
 import com.wuhui.wcl.ui.screen.SettingsScreen
 import com.wuhui.wcl.ui.screen.StoragePermissionScreen
+import com.wuhui.wcl.ui.screen.VersionEditScreen
 import com.wuhui.wcl.ui.screen.VersionScreen
 import com.wuhui.wcl.util.StoragePermission
 import kotlinx.coroutines.Dispatchers
@@ -213,7 +214,16 @@ fun WclRoot() {
                 VersionScreen(
                     onBack = { navController.popBackStack() },
                     onInstallNew = { navController.navigate("remote_version") },
+                    onEditVersion = { id ->
+                        navController.navigate("version_edit/${java.net.URLEncoder.encode(id, "UTF-8")}")
+                    },
                 )
+            }
+            composable("version_edit/{versionId}") { backStackEntry ->
+                val encoded = backStackEntry.arguments?.getString("versionId") ?: ""
+                val id = runCatching { java.net.URLDecoder.decode(encoded, "UTF-8") }
+                    .getOrDefault(encoded)
+                VersionEditScreen(versionId = id, onBack = { navController.popBackStack() })
             }
             composable("remote_version") {
                 RemoteVersionScreen(onBack = { navController.popBackStack() })
