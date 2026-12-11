@@ -73,7 +73,7 @@ object GameLauncher {
             LogHub.log("launch", "进程创建失败: ${e.javaClass.simpleName}: ${e.message}")
             throw e
         }
-        LogHub.log("launch", "进程已启动 pid=${runCatching { process.pid() }.getOrDefault(-1)}")
+        LogHub.log("launch", "进程已启动")
 
         Thread {
             process.inputStream.bufferedReader().use { r ->
